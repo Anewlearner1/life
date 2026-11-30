@@ -1,0 +1,454 @@
+<meta charset="utf-8">
+<title>大唐天子</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion (a game), stately and restrained
+   IDEA a Tang court: memorials laid before the throne, each choice entered in the 起居注
+   PICTURE the 含元殿 skyline, its sky turning golden or smoky with the state of the realm; the memorial is the board
+   COLOUR sancai glaze: green dominant, amber support, vermilion for danger; white paper ground
+   TYPE Noto Serif TC 900 display + LXGW WenKai TC narrative, Noto Sans TC for the panels
+   LAYOUT laptop: skyline band, memorial left, realm and harem panels right; phone: band, realm, memorial, harem */
+:root{color-scheme:light dark;--bg:light-dark(#fdfcf8,#111510);--ink:light-dark(#1d1a16,#ece5d5);--mute:light-dark(#6d655a,#a39b8a);--line:light-dark(#e4ddcf,#2b3229);--card:light-dark(#ffffff,#182018);--green:light-dark(#1f6b4a,#57b487);--green2:light-dark(#e7f1ea,#1c2c22);--amber:light-dark(#b97a12,#e3a743);--red:light-dark(#b3311f,#e8664f);--stone:light-dark(#e9e2d3,#3a3c36);--stone2:light-dark(#d6ccb8,#2c2e29);--roof:light-dark(#33352f,#0c0e0c);--wall:light-dark(#f7f2e7,#4a4740);--col:light-dark(#b3311f,#8e3326);--mt:light-dark(#c9d3cf,#1d2733);--mt2:light-dark(#aebdb7,#17202a);--gnd:light-dark(#d9cfb8,#22241f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.sky{position:relative;overflow:hidden;background:linear-gradient(var(--s1),var(--s2) 85%);padding-top:clamp(16px,2.4vw,28px);--s1:light-dark(#c7dfe9,#0b1830);--s2:light-dark(#fbeccb,#29344a);--sun:light-dark(#f0b23c,#efe6c8)}
+.sky.mid{--s1:light-dark(#d8dedf,#131820);--s2:light-dark(#efe0c2,#2f2b2b)}
+.sky.bad{--s1:light-dark(#cbb3a0,#1c0e0b);--s2:light-dark(#e9a275,#5a2215);--sun:light-dark(#c4421f,#d9583a)}
+.sky>svg{display:block;width:100%;height:clamp(110px,15vw,170px);margin-top:0}
+.sky .tt{position:relative;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:900 clamp(30px,5vw,50px)/1.05 "Noto Serif TC",serif;letter-spacing:.02em;margin:0}
+.tt p{margin:6px 0 0;font-size:15px;font-weight:500}
+.tt{padding-bottom:clamp(4px,2vw,20px)}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px,env(safe-area-inset-right,0px)) 48px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:20px}
+.col{display:contents}
+#stats{order:1}#card{order:2}#side{order:3}#log{order:4}
+@media(min-width:900px){.wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}.col{display:flex;flex-direction:column;gap:20px}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+h2{font:700 17px/1.3 "Noto Serif TC",serif;margin:0 0 10px}
+h2+.grid2,.mtx+h2{margin-top:0}
+.m{display:grid;grid-template-columns:2.6em minmax(0,1fr) 2em;align-items:center;gap:10px;font-size:14px;margin:6px 0}
+.m i{height:9px;background:var(--green2);border-radius:5px;overflow:hidden;display:block}
+.m b{display:block;height:100%;background:var(--green);border-radius:5px;transition:width .5s}
+.m.fac b{background:var(--amber)}
+.m.warn b{background:var(--red)}.m.warn em{color:var(--red);font-weight:700}
+.m em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:2px 20px}
+@media(min-width:900px){.grid2{grid-template-columns:1fr}}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+.sec{margin-top:14px}
+/* memorial */
+.memo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,32px);box-shadow:0 1px 0 var(--line)}
+.who{color:var(--green);font-weight:700;font-size:14px;margin:0}
+.memo h3{font:900 clamp(26px,3.6vw,36px)/1.15 "Noto Serif TC",serif;margin:6px 0 14px}
+.txt{font:18px/1.85 "LXGW WenKai TC","Noto Serif TC",serif;margin:0 0 20px}
+.news{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 16px;background:var(--green2);font-size:14px}
+.news li{margin:2px 0}.news ul{margin:0;padding-left:1.1em}
+.ch{display:grid;gap:10px}
+.btn{display:grid;grid-template-columns:2em minmax(0,1fr);align-items:center;gap:10px;width:100%;text-align:left;font:500 16px/1.45 "Noto Sans TC",sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px;cursor:pointer;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--green);background:var(--green2)}
+.btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.btn:active{transform:translateY(1px)}
+.btn .k{font:900 18px "Noto Serif TC",serif;color:var(--green)}
+.btn small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.go{background:var(--green);color:#fff;border:0;border-radius:10px;font:700 17px "Noto Sans TC",sans-serif;padding:13px 26px;min-height:48px;cursor:pointer}
+.go:hover{filter:brightness(1.08)}
+.picked{font-size:14px;color:var(--mute);margin:-6px 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 20px}
+.chip{border-radius:20px;padding:3px 10px;font-size:13px;white-space:nowrap;background:var(--green2);color:var(--green);font-weight:700}
+.chip.neg{background:light-dark(#f8e3dd,#3a1d17);color:var(--red)}
+.form label{display:block;font-weight:700;margin:16px 0 6px}
+.form input[type=text]{font:16px "Noto Sans TC",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:12em}
+.eras{display:flex;flex-wrap:wrap;gap:8px}
+.eras label{margin:0;font-weight:500;border:1.5px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+.eras input{accent-color:var(--green);margin-right:6px}
+.eras label:has(input:checked){border-color:var(--green);background:var(--green2)}
+/* harem */
+.con{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.con:first-of-type{border-top:0}
+.con b{font-weight:700}
+.con .bar{grid-column:1/-1;height:6px;background:var(--green2);border-radius:3px;overflow:hidden}
+.con .bar span{display:block;height:100%;background:var(--amber)}
+.con .r{text-align:right;color:var(--mute);font-size:13px;white-space:nowrap}
+.con.off{opacity:.5}
+.kid{font-size:14px;padding:3px 0}
+.tag{display:inline-block;font-size:12px;border-radius:4px;padding:0 6px;margin-left:4px;background:var(--amber);color:#fff;font-weight:700}
+.tag.g{background:var(--mute)}
+.night{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px}
+.night .btn{grid-template-columns:1fr;text-align:center;padding:14px 10px}
+.night .btn b{font:900 18px "Noto Serif TC",serif}
+#log ol{list-style:none;margin:0;padding:0;font:15px/1.7 "LXGW WenKai TC",serif}
+#log li{padding:5px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:max-content minmax(0,1fr);gap:14px}
+#log li span{color:var(--mute)}
+.end h3{font-size:clamp(34px,5vw,52px)}
+.title{font:900 20px/1.4 "Noto Serif TC",serif;color:var(--amber);margin:0 0 14px}
+.verdict{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+details summary{cursor:pointer;color:var(--green);font-weight:700;margin:10px 0}
+@media(max-width:600px){.txt{font-size:17px}.memo h3{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.m b{transition:none}}
+</style>
+
+<header class="sky mid" id="sky">
+<div class="tt"><h1 id="h1">大唐天子</h1><p id="hsub">長安，大明宮</p></div>
+<svg viewBox="0 50 1200 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true" id="scene"></svg>
+</header>
+
+<main class="wrap">
+<div class="col"><section id="card"></section>
+<section id="log" class="panel"><h2>起居注</h2><ol id="logl"></ol></section></div>
+<div class="col"><section id="stats" class="panel"></section>
+<section id="side" class="panel"></section></div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=Math.random,pick=a=>a[Math.floor(R()*a.length)],cl=v=>Math.max(0,Math.min(100,Math.round(v)));
+const SM={tr:'國庫',ppl:'民心',mil:'軍備',auth:'皇威',hp:'龍體',wq:'外戚',eu:'宦官',fan:'藩鎮'};
+const BAD={wq:1,eu:1,fan:1};
+const ERAS=['景和','開泰','延熙','承平'];
+const STEM='甲乙丙丁戊己';
+const CN='〇一二三四五六七八九';
+const cnum=n=>n<=10?(n==10?'十':CN[n]):n<20?'十'+CN[n%10]:CN[Math.floor(n/10)]+'十'+(n%10?CN[n%10]:'');
+const yname=y=>y==1?'元':cnum(y);
+const SONN=['琰','瑄','璟','珩','琮','瑀','琚','璋','瑾','玢','珝','璘'];
+const DAUN=['安康','永寧','宣城','晉陽','臨川','壽昌','咸宜','新都','義陽'];
+let S=null;
+
+function fresh(name,era){return{name,era,year:1,age:22,
+ st:{tr:55,ppl:55,mil:50,auth:50,hp:82,wq:30,eu:20,fan:35},
+ cons:[{id:'wang',sur:'王',rank:'皇后',clan:'太原王氏',cw:1,fav:50},{id:'xiao',sur:'蕭',rank:'淑妃',clan:'蘭陵蕭氏',cw:.8,fav:62},{id:'liu',sur:'柳',rank:'才人',clan:'寒門',cw:.15,fav:40},{id:'ashina',sur:'阿史那',rank:'昭儀',clan:'突厥和親',cw:.3,fav:36}].map(c=>({...c,alive:true,cold:false,preg:0})),
+ kids:[],heir:null,log:[],news:[],used:{},flags:{},elixir:0,phase:'event',cur:null,res:null,end:null,seq:0}}
+
+const C=id=>S.cons.find(c=>c.id===id);
+const cname=c=>c?c.sur+c.rank:'';
+const live=()=>S.cons.filter(c=>c.alive&&!c.cold);
+const top=()=>live().slice().sort((a,b)=>b.fav-a.fav)[0];
+const kage=k=>S.year-k.born;
+const kn=k=>k.son?'皇子'+S.name[0]+k.name:k.name+'公主';
+const sons=()=>S.kids.filter(k=>k.son&&k.alive&&!k.out);
+const heirK=()=>S.kids.find(k=>k.id===S.heir&&k.alive);
+const K=id=>S.kids.find(k=>k.id===id);
+const hasSon=c=>S.kids.some(k=>k.son&&k.alive&&k.mother===c.id);
+
+function apply(d,ctx){const out=[];if(!d)return out;
+ for(const k in SM)if(d[k]){const b=S.st[k];S.st[k]=cl(b+d[k]);const v=S.st[k]-b;if(v)out.push({l:SM[k],v,bad:BAD[k]?v>0:v<0})}
+ if(d.f)for(const key in d.f){const v=d.f[key];
+  if(key==='all'||key==='others'){live().filter(c=>key==='all'||c.id!==ctx.t).forEach(c=>c.fav=cl(c.fav+v));out.push({l:key==='all'?'六宮寵愛':'其餘妃嬪',v,bad:v<0});continue}
+  const c=C(key==='_t'?ctx.t:key==='_m'?ctx.m:key);if(!c||!c.alive||c.cold)continue;
+  const b=c.fav;c.fav=cl(b+v);if(c.fav!==b)out.push({l:cname(c)+'寵愛',v:c.fav-b,bad:v<0})}
+ return out}
+
+/* ---------- events ---------- */
+const EV=[
+{id:'drought',cat:'court',who:'中書令 崔湛',title:'關中大旱',text:'關中自春徂夏不雨，渭水見底，長安米價騰至斗三百文。流民已聚於灞橋，請陛下早定方略。',ch:[
+ {t:'開太倉賑濟，減免關中今歲租庸',d:{tr:-15,ppl:12},r:'粥廠設於朱雀大街兩側，流民漸散，百姓稱頌聖德。'},
+ {t:'移駕東都洛陽就食',d:{tr:-5,ppl:-2,auth:-4},r:'六宮百官浩蕩東行，沿途州縣疲於供應。時人私譏為「逐糧天子」。'},
+ {t:'令州縣自行籌措，朝廷不出一錢',d:{ppl:-12,tr:2},r:'州縣層層攤派，鄉間鬻兒賣女者不絕於道。'}]},
+{id:'tibet',cat:'court',who:'隴右節度使 王忠嗣',title:'吐蕃寇邊',text:'吐蕃贊普發兵十萬犯河西，圍涼州甚急。隴右軍報一日三至。',ch:[
+ {t:'發朔方、隴右兵合擊，命大將出塞',d:{tr:-10,mil:-4},fx:()=>R()<.6+S.st.mil/400?{r:'唐軍大破吐蕃於青海之濱，斬首萬級，獻俘太廟。',d:{auth:8,ppl:3}}:{r:'大軍深入，糧道被斷，敗績於石堡城下，士卒死者過半。',d:{mil:-10,auth:-6,ppl:-3}}},
+ {t:'授節度使專征之權，便宜行事',d:{fan:12,mil:4},r:'涼州圍解。然邊將從此自募兵馬、自收賦稅，河西將士只知有節帥。'},
+ {t:'遣使入蕃議和，歲賜絹帛',d:{tr:-8,auth:-5,ppl:2},r:'吐蕃退兵，然索價逐年而增。'}]},
+{id:'fanzhen',cat:'court',cond:()=>S.st.fan>=40,who:'兵部尚書',title:'節度使請兼領',text:'范陽節度使史懷義上表，以「備禦奚、契丹」為名，請兼領河東節度。其麾下已有精兵十五萬，胡漢健兒皆願效死。',ch:[
+ {t:'准其所請，加封郡王',d:{fan:15,mil:5,auth:-3},r:'史懷義上表謝恩，詞極恭順。朝中有識者私語：「三鎮已歸一人矣。」'},
+ {t:'厚賜金帛，但不准兼領',d:{tr:-6,fan:4},r:'史懷義受賞，表面無言，回鎮後增募曳落河八千人。'},
+ {t:'召其入朝，改授尚書，奪其兵權',fx:()=>S.st.mil+S.st.auth/2>=S.st.fan+20?{r:'史懷義孤身入朝，交出節鉞。河北諸鎮為之震懾。',d:{fan:-20,auth:8}}:{r:'史懷義稱病不至，河北諸鎮騷動，朝廷只得收回成命。',d:{fan:10,auth:-8,mil:-4}}}]},
+{id:'shence',cat:'court',once:true,cond:()=>S.year>=3,who:'內侍監 魚守恩',title:'神策軍歸屬',text:'禁軍神策軍久無統帥。內侍監魚守恩奏請由北司宦官監領，言「近侍之臣，朝夕在側，忠心可靠，遠勝外臣」。',ch:[
+ {t:'准奏，以魚守恩為神策軍中尉',d:{eu:18,mil:6,auth:-2},r:'自此禁軍入北司之手。宦官出入宮禁，皆有甲士相隨。'},
+ {t:'改由宰相兼領',d:{eu:-6,wq:5,auth:2},r:'南衙宰相得掌禁兵。魚守恩叩首謝罪，退而切齒。'},
+ {t:'分置左右神策，宦官與武將各掌其一',d:{eu:7,mil:3,auth:4},r:'兩軍互相牽制，天子居中調度。'}]},
+{id:'keju',cat:'court',who:'禮部侍郎',title:'進士放榜',text:'今歲進士科取士二十七人，寒門子弟居其十九。五姓高門聯名上書，謂「科第之士浮薄，不如門蔭子弟諳熟典故」。',ch:[
+ {t:'親於曲江賜宴新科進士',d:{ppl:5,wq:-6,auth:4,f:{wang:-4,xiao:-4}},r:'曲江宴上新科進士賦詩謝恩。高門大族則閉門不出。'},
+ {t:'增加門蔭名額，安撫高門',d:{wq:6,ppl:-4,f:{wang:4,xiao:4}},r:'五姓子弟入仕者大增，寒士嘆曰：「朝廷終是世家的朝廷。」'},
+ {t:'依例而行，不置可否',r:'兩派各自不滿，此事暫且擱下。'}]},
+{id:'elixir',cat:'court',gap:5,who:'翰林待詔 孫太玄',title:'進獻金丹',text:()=>'道士孫太玄自稱得終南山異人所授，煉成「九轉金丹」，服之可延年益壽、身輕體健。'+(S.elixir?'陛下前番服丹後，近來時覺燥熱口渴。':''),ch:[
+ {t:'服之',fx:()=>{S.elixir++;return{r:'服丹後數日，精神煥發，夜不思寢。太醫私下憂心忡忡。',d:{hp:6}}}},
+ {t:'賞其金帛，丹藥封存不服',d:{tr:-2},r:'孫太玄得賞而去，金丹藏於內庫。'},
+ {t:'斥為妖妄，逐出長安',d:{auth:2,ppl:1},r:'朝野稱頌陛下不惑方術。'}]},
+{id:'palace',cat:'court',who:'將作大匠',title:'營建新宮',text:'將作監呈上新宮圖樣：於興慶坊擴建宮苑，起花萼相輝樓、勤政務本樓，需役夫十萬、費錢百萬緡。',ch:[
+ {t:'准，即日動工',d:{tr:-18,ppl:-6,auth:6,hp:2},r:'三年而成，飛閣連雲，萬國使節嘆為觀止。關中役夫死者不可勝計。'},
+ {t:'縮減規模，只修一樓',d:{tr:-7,ppl:-2,auth:2},r:'新樓落成，陛下時登樓宴飲。'},
+ {t:'罷役，以示節儉',d:{ppl:4,auth:-1},r:'詔書下，關中父老相慶。'}]},
+{id:'huihe',cat:'court',gap:8,who:'鴻臚寺卿',title:'回紇請婚',text:'回紇可汗遣使獻馬千匹，請娶大唐公主，願永為藩屏，助唐平定邊患。',ch:()=>{const d=S.kids.find(k=>!k.son&&k.alive&&!k.out&&kage(k)>=13);const a=[{t:'以宗室女封公主出嫁',d:{mil:6,auth:2,tr:-3},r:'和親公主出塞，回紇遣騎兵三千入衛。'}];
+ if(d)a.push({t:`嫁親生女兒${kn(d)}`,fx:()=>{d.out=true;return{r:`${kn(d)}遠嫁漠北，臨行拜別，泣不成聲。回紇感激，盡出精騎。`,d:{mil:12,auth:3,f:{[d.mother]:-12}}}}});
+ a.push({t:'婉拒，厚賜使者',d:{tr:-5,mil:-3},r:'回紇使者悻悻而去。'});return a}},
+{id:'salt',cat:'court',once:true,who:'度支使 劉元晏',title:'榷鹽之議',text:'度支使奏：天下鹽利，十之八九流入豪商之手。請由官府專賣，可歲增錢六百萬緡。',ch:[
+ {t:'行榷鹽法',d:{tr:16,ppl:-7},fx:()=>{S.flags.salt=1},r:'國用頓足。然鹽價騰貴，私鹽販子聚眾於江淮之間。'},
+ {t:'先於江淮試行',d:{tr:7,ppl:-3},r:'江淮鹽價稍漲，度支收入漸增。'},
+ {t:'不改舊制',r:'度支使嘆息而退。'}]},
+{id:'saltrebel',cat:'court',once:true,cond:()=>S.flags.salt&&S.st.ppl<60,who:'淄青節度使',title:'鹽梟聚眾',text:'私鹽販趙山芝聚眾數萬，攻破曹、濮二州，自號「天補均平大將軍」，饑民從者如雲。',ch:[
+ {t:'發兵征剿',d:{mil:-8,tr:-8,auth:3,ppl:-3},r:'官軍苦戰半年方平之，所過州縣十室九空。'},
+ {t:'招安，授以官職',d:{auth:-5,ppl:3,fan:6},r:'趙山芝受封刺史，其部眾成一方新鎮。'},
+ {t:'罷榷鹽，赦免脅從',d:{tr:-10,ppl:10},fx:()=>{S.flags.salt=0},r:'鹽價回落，亂眾自散。'}]},
+{id:'tax',cat:'court',once:true,cond:()=>S.year>=4,who:'宰相 楊懷質',title:'兩稅之議',text:'宰相奏：均田制久已敗壞，戶籍逃亡過半，租庸調難以為繼。請改行兩稅，「戶無主客，以見居為簿；人無丁中，以貧富為差」。',ch:[
+ {t:'推行兩稅法',d:{tr:12,ppl:4,wq:-6},r:'稅制簡明，國庫漸豐。然豪強田多者賦重，怨言四起。'},
+ {t:'維持祖制',d:{tr:-4,auth:1},r:'租庸調照舊，逃戶日多。'}]},
+{id:'faction',cat:'court',gap:8,cond:()=>S.year>=5,who:'御史中丞',title:'朋黨之爭',text:'朝中分為兩派：中書令崔湛為首者多出高門，翰林學士韋顯為首者多由科第進身。兩派互相攻訐，政事停滯。',ch:[
+ {t:'倚重崔湛',d:{wq:6,auth:2,ppl:-3},r:'韋顯一黨被貶嶺南，高門子弟彈冠相慶。'},
+ {t:'倚重韋顯',d:{wq:-4,ppl:3,auth:2},r:'崔湛罷相，科第出身者盈朝。'},
+ {t:'兩派並用，相互牽制',d:{auth:-3},r:'朝堂之上互相掣肘，事多不決。'},
+ {t:'一併罷黜，另擇新人',d:{auth:5,tr:-4,wq:-3},r:'雷霆之下，兩黨噤聲。'}]},
+{id:'locust',cat:'court',who:'河南尹',title:'飛蝗蔽日',text:'河南、河北飛蝗蔽日，所過草木皆盡。有人言蝗乃天譴，捕殺必傷和氣。',ch:[
+ {t:'遣使督捕，焚埋蝗蟲',d:{tr:-5,ppl:7},r:'夜設火堆，蝗赴火而死，秋收得保大半。'},
+ {t:'齋戒祈禳，下罪己詔',d:{ppl:-3,auth:-2},r:'蝗災蔓延三道，餓殍載途。'}]},
+{id:'buddha',cat:'court',gap:9,who:'中書舍人',title:'寺院占田',text:'天下寺院占田數十萬頃，僧尼逃避賦役者不計其數。有司請檢括僧籍，收寺田入官。',ch:[
+ {t:'毀寺還俗，田產入官',d:{tr:16,ppl:-6,auth:3},r:'拆寺四千六百餘所，還俗僧尼二十六萬人。'},
+ {t:'只檢括偽濫僧尼',d:{tr:6,ppl:-1},r:'清出逃戶數萬，佛門無大怨言。'},
+ {t:'迎佛骨入宮供養',d:{tr:-10,ppl:5,auth:-2},r:'長安士庶傾城而出，有燃指焚頂以求福者。'}]},
+{id:'lantern',cat:'court',gap:6,who:'內常侍',title:'上元燈會',text:'正月十五，長安弛禁三夜，萬燈齊明，士女如雲。左右請陛下登樓觀燈。',ch:[
+ {t:'微服出宮，與民同樂',fx:()=>R()<.7?{r:'陛下混跡東市燈下，親嘗胡餅，聞百姓議論，頗知民間疾苦。',d:{ppl:4,hp:2}}:{r:'人潮中竟有刺客持刃欺近，幸金吾衛拚死救駕。',d:{hp:-10,auth:-2}}},
+ {t:'登安福門樓，賜酺三日',d:{tr:-4,ppl:4},r:'樓下百戲雜陳，萬民山呼。'},
+ {t:'循例在宮中賜宴',d:{tr:-2},r:'宮中歌舞達旦。'}]},
+{id:'envoy',cat:'court',gap:10,who:'鴻臚寺',title:'遣唐使來朝',text:'日本遣唐使一行五百餘人抵長安，求習典章、佛法，並請准留學生入國子監。',ch:[
+ {t:'厚待之，准其所請',d:{tr:-4,auth:5},r:'萬國衣冠拜冕旒。'},
+ {t:'依例接待',d:{auth:1},r:'使者完成朝貢而歸。'}]},
+{id:'plague',cat:'court',gap:9,who:'太醫署令',title:'京畿大疫',text:'長安城中疫病流行，西市一日死者數百。太醫署請封閉坊門，隔絕病患。',ch:[
+ {t:'封坊施藥，全力救治',d:{tr:-8,ppl:6},r:'疫勢漸止。'},
+ {t:'移駕離宮避疫',d:{ppl:-6,auth:-3},r:'天子出城，長安人心惶惶。'},
+ {t:'留京坐鎮，親臨西市',fx:()=>R()<.65?{r:'天子親臨，人心大定。',d:{ppl:10,auth:4}}:{r:'人心大定，然陛下不幸染疾，臥床月餘。',d:{ppl:10,auth:3,hp:-15}}}]},
+{id:'censor',cat:'court',gap:7,who:'諫議大夫 蕭頡',title:'廷爭面折',text:'諫議大夫蕭頡當廷直言：「陛下近年賞罰任情、宮室漸麗，恐非社稷之福。」言辭激切，群臣失色。',ch:[
+ {t:'虛心納諫，賜絹百匹',d:{ppl:5,auth:-1},r:'天下聞之，皆言「主明臣直」。'},
+ {t:'默然退朝，不置一詞',r:'蕭頡退朝後閉門待罪。'},
+ {t:'以大不敬下獄',d:{auth:4,ppl:-6},r:'自此朝堂之上，無人敢言。'}]},
+{id:'hunt',cat:'court',gap:6,who:'左羽林大將軍',title:'驪山講武',text:'秋高馬肥，羽林將軍請陛下幸驪山講武秋獵，以振軍威。',ch:[
+ {t:'親率禁軍圍獵',fx:()=>R()<.85||S.age<40?{r:'陛下親射猛虎，三軍歡呼。',d:{mil:5,auth:3}}:{r:'陛下追鹿時墜馬，傷及腰背。',d:{mil:3,hp:-12}}},
+ {t:'命諸將操演，陛下觀禮',d:{mil:4,tr:-2},r:'軍容甚盛。'},
+ {t:'罷獵，以省民力',d:{ppl:2,mil:-2},r:'羽林將士頗有怨言。'}]},
+{id:'xuefan',cat:'court',gap:6,cond:()=>S.st.fan>=55,who:'宰相 楊懷質',title:'削藩之策',text:'河北三鎮父死子繼，不奉朝廷號令已非一日。宰相獻策：分其地、易其帥，以禁軍屯駐要衝。',ch:[
+ {t:'厲行削藩，發禁軍進駐',d:{tr:-10},fx:()=>S.st.mil>=S.st.fan-15?{r:'諸鎮懾於兵威，交出屬州，節帥入朝待罪。',d:{fan:-18,auth:5}}:{r:'成德、魏博二鎮聯兵抗命，官軍屢戰不利。',d:{fan:6,mil:-8,auth:-4}}},
+ {t:'推恩分封，令節帥子弟分領諸州',d:{fan:-8,tr:-4},r:'一鎮化為數鎮，彼此牽制。'},
+ {t:'姑息之，加官晉爵以安其心',d:{fan:4,auth:-3,tr:-4},r:'諸鎮暫安，朝廷威信又減一分。'}]},
+/* ---- harem ---- */
+{id:'jealous',cat:'harem',gap:5,pre:()=>{const w=C('wang');if(!w||!w.alive||w.cold||w.rank!=='皇后')return null;const t=live().filter(c=>c.id!=='wang'&&c.fav>=w.fav+8).sort((a,b)=>b.fav-a.fav)[0];return t?{t:t.id}:null},who:'皇后 王氏',title:'中宮之怨',text:x=>`皇后於立政殿奏稟：${cname(C(x.t))}恃寵而驕，所用衣飾器物已逾制度，見中宮亦不行禮。請陛下明示尊卑。`,ch:[
+ {t:'申飭其人，重申宮規',d:{f:{wang:8,_t:-12},auth:1},r:'宮中尊卑井然，然寵妃殿中夜夜燈火不熄。'},
+ {t:'袒護寵妃，反責皇后善妒',d:{f:{wang:-14,_t:8},wq:-2,auth:-2},r:'皇后閉門不出，太原王氏子弟頻頻聚議。'},
+ {t:'各賜綢緞，兩不相問',d:{f:{wang:-3,_t:-3},tr:-2},r:'兩宮各自謝恩，心結未解。'}]},
+{id:'yansheng',cat:'harem',gap:8,pre:()=>{const L=live();if(L.length<3)return null;const a=top();const t=pick(L.filter(c=>c.id!==a.id));return{t:t.id,m:a.id}},who:'內侍監 魚守恩',title:'厭勝之疑',text:x=>`宮人於${cname(C(x.t))}寢殿床下掘出桐木人偶，上書陛下生辰八字，以針刺心。宮中竊竊私語：此事或與${cname(C(x.m))}有關，亦或${cname(C(x.t))}果有怨望。`,ch:[
+ {t:'認定行厭勝之術，打入冷宮',fx:x=>{const c=C(x.t);c.cold=true;if(c.rank==='皇后')c.rank='廢后';if(S.heir&&K(S.heir)&&K(S.heir).mother===c.id)S.heir=null;return{r:`${c.sur}氏被幽禁掖庭，哭聲終夜不絕。其子女亦受牽連。`,d:{auth:3,wq:c.cw>=.8?-8:0,f:{_m:5}}}}},
+ {t:'交內侍省徹查',d:{eu:7},fx:x=>R()<.5?{r:`查得乃${cname(C(x.m))}宮中侍女所埋，意圖嫁禍。`,d:{f:{_m:-18,_t:6}}}:{r:'查無實據，宮人數名被杖殺，此事不了了之。',d:{f:{_t:-4}}}},
+ {t:'焚毀人偶，嚴禁再議',d:{auth:2,f:{_t:4}},r:'謠言漸息，然六宮人人自危。'}]},
+{id:'brother',cat:'harem',once:true,pre:()=>{const t=top();return t&&t.fav>=68?{t:t.id,b:t.sur+pick(['鈞','昉','銛','昱','暄'])}:null},who:'吏部',title:'寵妃之兄',text:x=>`${cname(C(x.t))}之兄${x.b}，素以博戲、鬥雞聞名長安。近日託人進言，求一官半職。左右皆言其「精於計算，可掌度支」。`,ch:[
+ {t:'授度支郎中，旋拜宰相',d:{wq:16,tr:4,auth:-4,f:{_t:10}},r:x=>`${x.b}平步青雲，一年之內身兼四十餘職，權傾朝野。`},
+ {t:'授閒散官職，賜宅一區',d:{wq:5,tr:-2,f:{_t:3}},r:'其兄得官而去，終日鬥雞走馬。'},
+ {t:'不允，以示公私分明',d:{auth:2,f:{_t:-8}},r:'寵妃垂淚數日，朝臣稱善。'}]},
+{id:'xuanxiu',cat:'harem',gap:7,cond:()=>live().length<7,who:'尚宮局',title:'采選良家子',text:'掖庭空虛，尚宮局請於兩京采選良家女子入宮。名冊中有清河崔氏之女，亦有梨園樂工之女，以善琵琶聞名。',ch:[
+ {t:'納崔氏女為婕妤',fx:()=>{addCon('崔','婕妤','清河崔氏',.9,55);return{d:{wq:4,f:{wang:-4}},r:'清河崔氏一門榮耀，五姓高門更加親附。'}}},
+ {t:'納樂工之女為才人',fx:()=>{addCon('楊','才人','梨園樂籍',.1,60);return{d:{auth:-1,f:{others:-2}},r:'楊才人一曲《霓裳》，滿座皆驚。朝臣頗有微詞。'}}},
+ {t:'罷采選，放出宮人三千',d:{ppl:6,tr:2},r:'宮女得歸鄉里，民間傳為美談。'}]},
+{id:'noson',cat:'harem',once:true,cond:()=>{const w=C('wang');return S.year>=7&&w&&w.alive&&!w.cold&&w.rank==='皇后'&&!hasSon(w)&&live().some(c=>c.id!=='wang'&&hasSon(c))},who:'侍中 韋峴',title:'中宮無子',text:'皇后入宮多年未有子嗣。侍中韋峴等聯名上奏，請「為宗廟計」廢后另立。皇后之兄則連日奔走，遍託朝臣。',ch:()=>{const n=live().filter(c=>c.id!=='wang'&&hasSon(c)).sort((a,b)=>b.fav-a.fav)[0];return[
+ {t:'不廢，命皇后撫養庶子',d:{wq:3,auth:2,f:{wang:6}},r:'皇后感泣，太原王氏一門更為忠勤。'},
+ {t:`廢后，改立${cname(n)}為皇后`,fx:()=>{const w=C('wang');w.cold=true;w.rank='廢后';n.rank='皇后';n.fav=cl(n.fav+10);return{r:`王氏被廢，${n.sur}氏正位中宮。`,d:{wq:Math.round(-14+n.cw*10),ppl:-2,auth:2}}}}]}},
+{id:'ill',cat:'harem',gap:6,pre:()=>{const L=live();return L.length?{t:pick(L).id}:null},who:'太醫署',title:'妃嬪染疾',text:x=>`${cname(C(x.t))}染病臥床已有旬日，太醫署束手。宮人來報，她昏沉中屢屢呼喚陛下。`,ch:[
+ {t:'親往探視，守候終夜',d:{f:{_t:12},hp:-2},fx:x=>die(x,.08)},
+ {t:'遣太醫令率眾診治',d:{f:{_t:3}},fx:x=>die(x,.14)},
+ {t:'遣使慰問',d:{f:{_t:-5}},fx:x=>die(x,.2)}]},
+{id:'ashina',cat:'harem',once:true,cond:()=>{const c=C('ashina');return c&&c.alive&&!c.cold},who:'昭儀 阿史那氏',title:'草原之思',text:'阿史那昭儀於宴中以突厥語唱起故鄉牧歌，曲終淚下。她請求遣使往漠北，探望年邁的父汗。',ch:[
+ {t:'准，並以昭儀之名厚賜突厥諸部',d:{tr:-5,mil:6,f:{ashina:12}},r:'突厥諸部感念，願為大唐守北門。'},
+ {t:'安慰之，但邊事不可輕動',d:{f:{ashina:-6}},r:'昭儀拭淚謝恩，此後不再提起故鄉。'}]},
+{id:'poem',cat:'harem',gap:9,cond:()=>{const c=C('liu');return c&&c.alive&&!c.cold},who:'才人 柳氏',title:'柳才人獻詩',text:'柳才人出身寒門，素有詩名。今日呈上新作《宮詞》：「三十六宮秋夜永，誰知田舍不聞機。」暗諷宮中奢靡、民間困苦。',ch:[
+ {t:'嘉其才識，裁減宮中用度',d:{tr:5,ppl:4,f:{liu:10,others:-3}},r:'六宮衣飾減三成，各宮頗有怨言。'},
+ {t:'一笑置之',d:{f:{liu:2}},r:'詩稿傳出宮外，長安士子爭相傳抄。'},
+ {t:'斥其妄議朝政',d:{auth:1,f:{liu:-12}},r:'柳才人自此擱筆。'}]},
+{id:'qujiang',cat:'harem',gap:5,pre:()=>{const t=top();return t?{t:t.id}:null},who:'尚寢局',title:'曲江春遊',text:x=>`春日曲江池畔花開如錦，${cname(C(x.t))}請陛下攜六宮同遊芙蓉苑。`,ch:[
+ {t:'只攜她同遊',d:{f:{_t:8,others:-3},hp:3},r:'二人泛舟池上，盡日方歸。'},
+ {t:'六宮同遊，雨露均霑',d:{tr:-4,hp:3,f:{all:2}},r:'彩舟相接，笙歌滿池。'},
+ {t:'政務繁忙，改日再議',d:{auth:1,f:{_t:-3}},r:'陛下批閱奏章至夜半。'}]},
+/* ---- heirs ---- */
+{id:'lichu',cat:'heir',pri:true,gap:3,cond:()=>!heirK()&&sons().some(k=>kage(k)>=5),who:'宰相 楊懷質',title:'冊立太子',text:'皇子漸長，國本未定。群臣伏闕上請：「太子者，天下之本。本立而道生，請早建儲貳，以安人心。」',ch:()=>{
+ const L=sons().filter(k=>kage(k)>=2).sort((a,b)=>a.born-b.born).slice(0,4);
+ const a=L.map((k,i)=>{const m=C(k.mother);const di=m&&m.rank==='皇后'&&!m.cold;return{t:`立${kn(k)}`,sub:`${m?m.sur+'氏':''}所出，年${cnum(Math.max(1,kage(k)))}歲${di?'，嫡子':i===0?'，長子':''}`,
+  fx:()=>{S.heir=k.id;const w=C('wang');let d={f:{[k.mother]:10}};if(di){d.auth=5;d.wq=4}else if(i===0){d.auth=2;d.f.wang=-4}else{d.auth=-3;d.f.wang=-8};return{r:`詔告天下，冊${kn(k)}為皇太子，入主東宮。`,d}}}});
+ a.push({t:'國本之事，容後再議',d:{auth:-3},r:'群臣失望而退，諸皇子之母各懷心思。'});return a}},
+{id:'study',cat:'heir',gap:3,pre:()=>{const k=sons().find(k=>kage(k)>=7&&kage(k)<=14&&!k.st);return k?{k:k.id}:null},who:'崇文館學士',title:'皇子就學',text:x=>`${kn(K(x.k))}年已${cnum(kage(K(x.k)))}歲，崇文館請為其擇師。`,ch:[
+ {t:'延請大儒，教以經史',d:{tr:-2},fx:x=>{const k=K(x.k);k.st=1;k.virtue+=18;return{r:`${kn(k)}晨昏誦讀，漸有儒者之風。`}}},
+ {t:'交由宦官伴讀',d:{eu:4},fx:x=>{const k=K(x.k);k.st=1;k.virtue+=2;return{r:`${kn(k)}與內侍終日擊鞠鬥雞，頗擅騎射。`}}},
+ {t:'由生母親自教養',fx:x=>{const k=K(x.k);k.st=1;k.virtue+=9;return{r:`${kn(k)}與生母朝夕相處，性情溫厚。`,d:{f:{[k.mother]:6}}}}}]},
+{id:'eastplot',cat:'heir',gap:7,cond:()=>{const h=heirK();return h&&kage(h)>=17},who:'內侍監 魚守恩',title:'東宮流言',text:()=>`魚守恩密奏：太子${S.name[0]+heirK().name}近來與東宮屬官往來頻繁，又私結禁軍將領，恐有非常之謀。`,ch:[
+ {t:'召太子當面詰問',fx:()=>{const h=heirK();return h.virtue>=50?{r:'太子涕泣陳情，條理分明。乃知宦官構陷。',d:{eu:-8,auth:3}}:{r:'太子惶恐失措，言辭支吾。父子之間從此生隙。',d:{auth:2,eu:3}}}},
+ {t:'信任太子，杖責進讒者',d:{eu:-10,auth:2},r:'魚守恩叩首請罪，北司銜恨東宮。'},
+ {t:'廢太子為庶人',fx:()=>{const h=heirK();h.out=true;S.heir=null;return{r:`${kn(h)}被廢，流放黔州。朝野震動。`,d:{auth:-4,ppl:-2,eu:6,f:{[h.mother]:-20}}}}}]},
+{id:'rival',cat:'heir',gap:8,pre:()=>{const h=heirK();if(!h)return null;const r=sons().filter(k=>k.id!==h.id&&kage(k)>=14).find(k=>{const m=C(k.mother);return m&&m.alive&&!m.cold&&m.fav>=60});return r?{k:r.id,m:r.mother}:null},who:'',title:'奪嫡之謀',text:x=>`${cname(C(x.m))}屢在枕畔稱讚${kn(K(x.k))}英武類己，暗指太子暗弱。朝中已有大臣依附${kn(K(x.k))}門下。`,ch:[
+ {t:'改立此子為太子',fx:x=>{const o=heirK();S.heir=x.k;return{r:`${kn(o)}被廢，${kn(K(x.k))}入主東宮。廢太子黨羽多遭貶逐。`,d:{auth:-5,ppl:-2,f:{[o.mother]:-15,_m:8}}}}},
+ {t:'封其為親王，出鎮地方',d:{auth:3,fan:3,f:{_m:-6}},r:x=>`${kn(K(x.k))}受封親王，之藩而去。`},
+ {t:'嚴斥其母，禁止干預國本',d:{auth:2,f:{_m:-14}},r:'東宮之位暫穩。'}]},
+{id:'tzfei',cat:'heir',once:true,cond:()=>{const h=heirK();return h&&kage(h)>=15},who:'宗正寺',title:'太子選妃',text:'太子年已成人，宗正寺請為其冊立太子妃。候選有關隴韋氏之女、山東崔氏之女，以及功臣之後。',ch:[
+ {t:'選關隴韋氏',d:{wq:5,auth:2},r:'韋氏一門自此與東宮相連。'},
+ {t:'選山東崔氏',d:{wq:6,f:{wang:3}},r:'山東高門與皇室聯姻，聲勢更盛。'},
+ {t:'選家世寒微的功臣之後',d:{wq:-3,mil:2},r:'朝野稱太子不倚外家。'}]}
+];
+const QUIET={id:'quiet',cat:'court',who:'中書門下',title:'四海無事',text:'是歲風調雨順，邊境無警。政事堂奏請陛下示下今年施政之重。',ch:[
+ {t:'勸課農桑',d:{ppl:4,tr:3},r:'是歲大稔。'},{t:'整頓武備',d:{mil:5,tr:-3},r:'府兵操練如儀。'},{t:'修文治，校書秘閣',d:{auth:3,tr:-2},r:'集賢院修成新書。'}]};
+const EVM={};EV.concat(QUIET).forEach(e=>EVM[e.id]=e);
+
+function addCon(sur,rank,clan,cw,fav){S.cons.push({id:'c'+(++S.seq),sur,rank,clan,cw,fav,alive:true,cold:false,preg:0})}
+function die(x,p){const c=C(x.t);if(R()<p){c.alive=false;c.preg=0;return{r:`太醫回天乏術，${cname(c)}薨於寢殿。陛下輟朝三日。`,d:{hp:-3}}}return{r:`數日後，${cname(c)}病勢漸退。`}}
+
+/* ---------- flow ---------- */
+function pickEvent(){
+ const ok=EV.map(e=>{if(e.once&&S.used[e.id])return null;if(S.used[e.id]&&S.year-S.used[e.id]<(e.gap||6))return null;if(e.cond&&!e.cond())return null;const ctx=e.pre?e.pre():{};return ctx?{e,ctx}:null}).filter(Boolean);
+ const pri=ok.filter(o=>o.e.pri);if(pri.length&&R()<.85)return pri[0];
+ const want=S.year%2?'court':'harem';
+ let pool=ok.filter(o=>!o.e.pri&&(o.e.cat===want||(o.e.cat==='heir'&&R()<.5)));
+ if(!pool.length||R()<.25)pool=ok.filter(o=>!o.e.pri);
+ return pool.length?pick(pool):{e:QUIET,ctx:{}}}
+function draw(){const o=pickEvent();S.cur={id:o.e.id,ctx:o.ctx};S.phase='event'}
+const curCh=()=>{const e=EVM[S.cur.id];return typeof e.ch==='function'?e.ch(S.cur.ctx):e.ch};
+
+function choose(i){const e=EVM[S.cur.id],ctx=S.cur.ctx,c=curCh()[i];if(!c)return;
+ let txt=typeof c.r==='function'?c.r(ctx):(c.r||'');
+ const chips=apply(c.d,ctx);
+ if(c.fx){const o=c.fx(ctx);if(o){if(o.r)txt=txt?txt+o.r:o.r;if(o.d)chips.push(...apply(o.d,ctx))}}
+ S.used[e.id]=S.year;
+ S.log.push({y:S.year,t:`${e.title}：${c.t}`});
+ S.res={txt,chips,t:c.t};S.phase='result';save();render()}
+
+function cont(){const k=checkEnd(false);if(k)return finish(k);S.phase='night';save();render()}
+
+function night(id){
+ if(id){const c=C(id);if(!c)return;c.fav=cl(c.fav+6);live().forEach(o=>{if(o!==c)o.fav=cl(o.fav-1)});
+  if(!c.preg&&R()<.2+c.fav/350)c.preg=S.year;S.log.push({y:S.year,t:`夜宿${cname(c)}宮中`})}
+ else{S.st.auth=cl(S.st.auth+1);S.st.hp=cl(S.st.hp-1);S.log.push({y:S.year,t:'獨宿紫宸殿，批閱奏章'})}
+ S.year++;S.age++;S.news=[];annual();
+ const k=checkEnd(true);if(k){S.year--;S.age--;return finish(k)}
+ draw();save();render();window.scrollTo({top:0,behavior:'smooth'})}
+
+function annual(){const st=S.st,N=S.news;
+ S.cons.forEach(c=>{if(c.preg&&c.preg<S.year){c.preg=0;if(!c.alive)return;const son=R()<.55;const used=S.kids.map(k=>k.name);
+  const k={id:++S.seq,son,mother:c.id,born:S.year,alive:true,virtue:30+Math.floor(R()*30)};
+  k.name=pick((son?SONN:DAUN).filter(n=>!used.includes(n)))||(son?'珣':'永樂');S.kids.push(k);c.fav=cl(c.fav+6);N.push(`${cname(c)}誕下${kn(k)}。`)}});
+ S.kids.forEach(k=>{if(k.alive&&kage(k)>0&&kage(k)<5&&R()<.04){k.alive=false;st.hp=cl(st.hp-2);N.push(`${kn(k)}不幸夭折，宮中舉哀。`);if(S.heir===k.id)S.heir=null}});
+ st.tr=cl(st.tr+(st.ppl>=50?4:-1));st.mil=cl(st.mil-1);st.fan=cl(st.fan+1+(S.year%2));st.eu=cl(st.eu+1);
+ let w=-1;live().forEach(c=>{if(c.fav>60)w+=(c.fav-60)/10*c.cw});st.wq=cl(st.wq+w);
+ let h=0;if(S.age>=35)h-=2;if(S.age>=45)h-=3;h-=3*S.elixir;st.hp=cl(st.hp+h);
+ if(S.elixir&&R()<.5)N.push('丹毒漸深，陛下時有燥熱咳血之症。');
+ if(Math.max(st.wq,st.eu,st.fan)>80){st.auth=cl(st.auth-2);N.push('權柄旁落，詔令出宮門而多不行。')}
+ if(st.tr<=0){st.ppl=cl(st.ppl-6);N.push('國庫空虛，有司加徵賦稅，民怨沸騰。')}
+ if(st.fan>=80)N.push('河北諸鎮兵馬日盛，隱有不臣之心。');
+ if(st.eu>=80)N.push('北司宦官勢焰熏天，百官見之側目。');
+ if(st.wq>=80)N.push('外戚子弟布滿朝堂。');
+ if(st.ppl<=20)N.push('各地盜賊蜂起，州縣告急。');
+ if(st.hp<=25)N.push('陛下聖躬違和，太醫日夜侍候。')}
+
+function checkEnd(yearly){const st=S.st;
+ if(st.hp<=0)return'death';if(yearly&&S.age>=50&&R()<(S.age-48)*.05)return'death';
+ if(st.ppl<=0)return'revolt';if(st.fan>=100||(st.fan>=85&&st.mil<=20))return'rebel';
+ if(st.eu>=100)return'eunuch';if(st.wq>=100)return'consort';if(st.auth<=0)return'coup';
+ if(yearly&&S.year>30)return'abdicate';return null}
+function finish(k){S.end=k;S.phase='end';save();render();window.scrollTo({top:0,behavior:'smooth'})}
+
+/* ---------- endings ---------- */
+const ENDS={
+ death:{t:'龍馭上賓',d:()=>`${S.era}${yname(S.year)}年，天子崩於大明宮${S.elixir>=2?'，臨終燥渴不止，蓋丹毒所致也':''}，享年${cnum(S.age)}。`},
+ abdicate:{t:'內禪退位',d:()=>'在位三十年，天子倦於萬機，下詔傳位，自稱太上皇，退居興慶宮。'},
+ revolt:{t:'天下大亂',fall:1,d:()=>'饑民揭竿而起，連破州縣，兵鋒直抵潼關。天子倉皇西奔，長安陷落，宮闕盡成焦土。'},
+ rebel:{t:'漁陽鼙鼓',fall:1,d:()=>'范陽節度使史懷義以「清君側」為名，率三鎮兵馬南下，兩京相繼失守。天子幸蜀，行至馬嵬驛，六軍不發……'},
+ eunuch:{t:'北司弒君',fall:1,d:()=>'內侍監魚守恩率神策軍夜入寢殿，天子暴崩。宦官矯詔另立新君，自此廢立皆出北司之手。'},
+ consort:{t:'外戚篡權',fall:1,d:()=>{const c=top();return `${c?c.clan:'外戚'}一門盤踞要津，挾天子以令百官。未幾，天子被迫禪位，幽居別宮。`}},
+ coup:{t:'宮門之變',d:()=>'禁軍將領與宗室密謀，於玄武門發難，逼天子退位，幽居太極宮。'}};
+function succession(){const so=sons(),h=heirK(),st=S.st;
+ const reg=()=>st.wq>=st.eu?'皇太后臨朝稱制，外戚秉政':'宦官擁立幼主，神策軍把持朝政';
+ if(S.end==='eunuch')return'新君乃宦官所立，形同傀儡。';
+ if(S.end==='revolt'||S.end==='rebel'||S.end==='consort')return h?`太子${S.name[0]+h.name}流離於亂軍之中，大唐社稷危如累卵。`:'宗室星散，大唐社稷危如累卵。';
+ if(!so.length)return'天子無子，由宗室旁支入繼大統。諸王爭立，朝局動盪。';
+ if(h){const a=kage(h);if(a<16)return`太子${S.name[0]+h.name}年方${cnum(Math.max(1,a))}歲即位，${reg()}。`;
+  return `太子${S.name[0]+h.name}即位，`+(h.virtue>=60?'新君仁孝英明，天下歸心。':h.virtue>=40?'新君守成，朝局平穩。':'新君耽於擊鞠遊宴，朝政日弛。')}
+ const ad=so.filter(k=>kage(k)>=16);
+ if(ad.length>=2){const w=ad.slice().sort((a,b)=>(b.virtue+(C(b.mother)||{fav:0}).fav)-(a.virtue+(C(a.mother)||{fav:0}).fav))[0];return`國本未定，諸皇子各擁兵馬，宮門喋血三日。終由${kn(w)}勝出即位，兄弟死者數人。`}
+ const k=so.slice().sort((a,b)=>a.born-b.born)[0];return kage(k)>=16?`${kn(k)}以長子身份即位。`:`${kn(k)}年幼即位，${reg()}。`}
+function verdict(){const st=S.st,fall=ENDS[S.end].fall;
+ let sc=(st.tr+st.ppl+st.mil+st.auth)/4-Math.max(0,Math.max(st.wq,st.eu,st.fan)-60)*.5;if(fall)sc=Math.min(sc,20);
+ const T=sc>=68?['聖宗','文武大聖皇帝',`一代盛世，史稱「${S.era}之治」。`]:sc>=55?['憲宗','章武孝皇帝','內修政理、外制藩鎮，號為中興。']:sc>=42?['德宗','神武孝文皇帝','守成之主，功過參半。']:sc>=28?['穆宗','睿聖文惠皇帝','耽於宴安，國勢日衰。']:['哀帝','哀皇帝','天命已去，社稷傾危。'];
+ const g=[],b=[];if(st.ppl>=65)g.push('愛民如子');if(st.tr>=65)g.push('府庫充盈');if(st.mil>=65)g.push('威加四夷');if(st.auth>=65)g.push('乾綱獨斷');
+ if(st.ppl<=30)b.push('民生凋敝');if(st.tr<=20)b.push('國用匱乏');if(st.fan>=70)b.push('藩鎮跋扈');if(st.eu>=70)b.push('宦官擅權');if(st.wq>=70)b.push('外戚坐大');if(S.elixir>=2)b.push('惑於方士');
+ const n=S.year-(S.end==='death'||S.end==='abdicate'?0:0);
+ const say=`史臣曰：帝在位${cnum(Math.min(n,99))}年，`+(g.length?g.join('、')+'；':'雖無大過，亦乏殊績；')+(b.length?'然'+b.join('、')+'，':'')+T[2];
+ return{T,say}}
+
+/* ---------- render ---------- */
+const meter=(k,v)=>{const w=BAD[k]?v>=70:v<=25;return`<div class="m ${BAD[k]?'fac':''} ${w?'warn':''}"><span>${SM[k]}</span><i><b style="width:${v}%"></b></i><em>${v}</em></div>`};
+function renderStats(){const st=S?S.st:fresh('','').st;
+ $('#stats').innerHTML=`<h2>國勢</h2><div class="grid2">${['tr','ppl','mil','auth','hp'].map(k=>meter(k,st[k])).join('')}</div>
+ <h2 class="sec">朝局</h2><div class="grid2">${['wq','eu','fan'].map(k=>meter(k,st[k])).join('')}</div><p class="sub">外戚、宦官、藩鎮滿盈，或民心、皇威、龍體歸零，必生大變。</p>`}
+function renderSide(){const s=S||fresh('李','');
+ const cons=s.cons.map(c=>{const ks=s.kids.filter(k=>k.mother===c.id&&k.alive&&!k.out);const ns=ks.filter(k=>k.son).length,nd=ks.length-ns;
+  const st=!c.alive?'已薨':c.cold?'冷宮':`寵愛 ${c.fav}`;
+  return`<div class="con ${!c.alive||c.cold?'off':''}"><div><b>${esc(c.sur+c.rank)}</b><div class="sub">${esc(c.clan)}${ns||nd?`，${ns?'子'+cnum(ns):''}${nd?'女'+cnum(nd):''}`:''}</div></div><div class="r">${st}</div>${c.alive&&!c.cold?`<div class="bar"><span style="width:${c.fav}%"></span></div>`:''}</div>`}).join('');
+ const kids=S&&S.kids.length?S.kids.map(k=>{const m=C(k.mother);return`<div class="kid ${!k.alive||k.out?'sub':''}">${esc(kn(k))}，${k.alive?cnum(Math.max(1,kage(k)))+'歲':'早夭'}<span class="sub">（${esc(m?m.sur+'氏':'')}出）</span>${S.heir===k.id&&k.alive?'<span class="tag">太子</span>':''}${k.out?`<span class="tag g">${k.son?'廢':'遠嫁'}</span>`:''}</div>`}).join(''):'<p class="sub">尚無子嗣。夜宿後宮，方有皇嗣。</p>';
+ $('#side').innerHTML=`<h2>後宮</h2>${cons}<h2 class="sec">皇嗣</h2>${kids}`}
+function renderLog(){const L=S?S.log.slice(-10).reverse():[];
+ $('#logl').innerHTML=L.length?L.map(l=>`<li><span>${esc(S.era+yname(l.y))}年</span>${esc(l.t)}</li>`).join(''):'<li><span>—</span>史官執筆以待。</li>'}
+function renderHead(){const sky=$('#sky');
+ if(!S||S.phase==='start'){$('#h1').textContent='大唐天子';$('#hsub').textContent='長安，大明宮';sky.className='sky mid';return}
+ $('#h1').textContent=`${S.era}${yname(S.year)}年`;
+ $('#hsub').textContent=`天子${S.name}，年${cnum(S.age)}，在位第${cnum(S.year)}年`;
+ const a=(S.st.tr+S.st.ppl+S.st.mil+S.st.auth)/4;sky.className='sky '+(S.phase==='end'&&ENDS[S.end].fall||a<35?'bad':a>=55?'':'mid')}
+function renderCard(){const el=$('#card');
+ if(!S||S.phase==='start'){el.innerHTML=`<div class="memo"><p class="who">先帝遺詔</p><h3>柩前即位</h3>
+  <p class="txt">先帝驟崩於大明宮，你以二十二歲之齡，於太極殿柩前即位。六宮之中，皇后王氏出自太原高門，淑妃蕭氏才貌雙全，才人柳氏出身寒門，昭儀阿史那氏乃突厥和親而來。朝中，宦官、外戚、節度使各懷心思。<br>你的每一個決定，都將寫進史冊。</p>
+  <form class="form" id="f"><label for="nm">天子名諱</label><input type="text" id="nm" value="李晏" maxlength="3" autocomplete="off">
+  <label>改元年號</label><div class="eras">${ERAS.map((e,i)=>`<label><input type="radio" name="era" value="${e}" ${i?'':'checked'}>${e}</label>`).join('')}</div>
+  <p style="margin-top:22px"><button class="go" type="submit">登基</button></p></form>
+  <p class="sub">一局約十五分鐘。每年處理一件大事，入夜擇一宮留宿。可能的結局包括盛世、中興、宮變、藩鎮叛亂、宦官弒君等。</p></div>`;return}
+ if(S.phase==='event'){const e=EVM[S.cur.id],x=S.cur.ctx;const txt=typeof e.text==='function'?e.text(x):e.text;
+  el.innerHTML=`${S.news.length?`<div class="news"><ul>${S.news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`:''}<article class="memo">${e.who?`<p class="who">${esc(e.who)} 上奏</p>`:''}<h3>${esc(e.title)}</h3><p class="txt">${esc(txt)}</p>
+  <div class="ch">${curCh().map((c,i)=>`<button class="btn" data-c="${i}"><span class="k">${STEM[i]}</span><span>${esc(c.t)}${c.sub?`<small>${esc(c.sub)}</small>`:''}</span></button>`).join('')}</div></article>`;return}
+ if(S.phase==='result'){const e=EVM[S.cur.id];
+  el.innerHTML=`<article class="memo"><p class="who">硃批</p><h3>${esc(e.title)}</h3><p class="picked">聖裁：${esc(S.res.t)}</p><p class="txt">${esc(S.res.txt)}</p>
+  <div class="chips">${S.res.chips.map(c=>`<span class="chip ${c.bad?'neg':''}">${esc(c.l)} ${c.v>0?'+':'−'}${Math.abs(c.v)}</span>`).join('')}</div>
+  <button class="go" data-a="cont">退朝</button></article>`;return}
+ if(S.phase==='night'){const L=live();
+  el.innerHTML=`<article class="memo"><p class="who">尚寢局 請旨</p><h3>夜漏初下</h3><p class="txt">宮門已閉，紅燭初燃。尚寢局女官跪請：今夜聖駕宿於何處？</p>
+  <div class="night">${L.map(c=>`<button class="btn" data-n="${c.id}"><b>${esc(cname(c))}</b><small>${esc(c.clan)}，寵愛 ${c.fav}${c.preg?'，有孕':''}</small></button>`).join('')}
+  <button class="btn" data-n=""><b>獨宿紫宸殿</b><small>批閱奏章，皇威 +1，龍體 −1</small></button></div></article>`;return}
+ if(S.phase==='end'){const E=ENDS[S.end],v=verdict();
+  el.innerHTML=`<article class="memo end"><p class="who">${esc(S.era+yname(S.year))}年</p><h3>${esc(E.t)}</h3>
+  <p class="title">廟號${v.T[0]}，諡${v.T[1]}</p><p class="txt">${esc(E.d())}<br>${esc(succession())}</p>
+  <p class="txt verdict">${esc(v.say)}</p>
+  <details><summary>完整起居注（${S.log.length}條）</summary><ol style="font-size:14px;padding-left:1.4em">${S.log.map(l=>`<li>${esc(S.era+yname(l.y))}年，${esc(l.t)}</li>`).join('')}</ol></details>
+  <p style="margin-top:18px"><button class="go" data-a="again">再坐一次龍椅</button></p></article>`}}
+function render(){renderHead();renderCard();renderStats();renderSide();renderLog()}
+
+$('#card').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.c!=null)choose(+b.dataset.c);
+ else if(b.dataset.n!=null)night(b.dataset.n);
+ else if(b.dataset.a==='cont')cont();
+ else if(b.dataset.a==='again'){S=null;try{localStorage.removeItem(KEY)}catch(e){}render();window.scrollTo({top:0})}});
+$('#card').addEventListener('submit',ev=>{ev.preventDefault();
+ const nm=($('#nm').value||'').trim()||'李晏';const era=(document.querySelector('input[name=era]:checked')||{}).value||ERAS[0];
+ S=fresh(nm,era);S.news=['先帝驟崩，新君柩前即位，大赦天下，改元'+era+'。'];draw();save();render()});
+
+/* ---------- scene ---------- */
+function roof(cx,y,w,h){return`M${cx-w/2} ${y} Q${cx-w*.38} ${y-h*.2} ${cx-w*.36} ${y-h*.5} L${cx-w*.29} ${y-h} L${cx+w*.29} ${y-h} L${cx+w*.36} ${y-h*.5} Q${cx+w*.38} ${y-h*.2} ${cx+w/2} ${y} Q${cx} ${y-h*.22} ${cx-w/2} ${y}Z`}
+function hall(cx,y,w,h,n){let s=`<rect x="${cx-w/2}" y="${y}" width="${w}" height="${h}" fill="var(--wall)"/>`;for(let i=0;i<=n;i++)s+=`<rect x="${cx-w/2+i*(w-6)/n}" y="${y}" width="6" height="${h}" fill="var(--col)"/>`;return s}
+function scene(){const g=[];
+ g.push(`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs>`);
+ g.push(`<circle cx="1120" cy="84" r="26" fill="var(--sun)" opacity=".9"/>`);
+ g.push(`<path d="M0 168 L90 136 L180 152 L270 118 L370 148 L480 122 L570 146 L670 112 L770 144 L870 120 L970 150 L1070 126 L1200 150 V260 H0Z" fill="var(--mt)"/>`);
+ g.push(`<path d="M0 196 L120 178 L240 190 L420 176 L600 186 L780 174 L960 188 L1200 178 V260 H0Z" fill="var(--mt2)"/>`);
+ g.push(`<rect y="226" width="1200" height="34" fill="var(--gnd)"/>`);
+ [[230,1],[970,1]].forEach(([cx])=>{g.push(`<rect x="${cx-95}" y="166" width="190" height="62" fill="var(--stone)"/><rect x="${cx-95}" y="166" width="190" height="6" fill="var(--stone2)"/>`+hall(cx,134,96,32,5)+`<path d="${roof(cx,138,150,40)}" fill="var(--roof)"/><path d="${roof(cx,104,90,24)}" fill="var(--roof)" transform="translate(0,4)"/>`)});
+ g.push(`<rect x="325" y="194" width="40" height="10" fill="var(--roof)"/><rect x="835" y="194" width="40" height="10" fill="var(--roof)"/>`);
+ g.push(`<rect x="360" y="188" width="480" height="40" fill="var(--stone)"/><rect x="360" y="188" width="480" height="5" fill="var(--stone2)"/><rect x="400" y="170" width="400" height="20" fill="var(--stone)"/><rect x="400" y="170" width="400" height="4" fill="var(--stone2)"/>`);
+ g.push(hall(600,124,320,46,12));
+ g.push(`<path d="${roof(600,130,420,58)}" fill="var(--roof)"/><path d="M466 72 q-6 -14 6 -18 l2 18z M734 72 q6 -14 -6 -18 l-2 18z" fill="var(--roof)"/>`);
+ g.push(`<path d="M560 228 L586 172 L614 172 L640 228Z" fill="var(--stone2)"/>`);
+ $('#scene').innerHTML=g.join('')}
+
+/* ---------- persistence ---------- */
+const KEY='tang-emperor-v1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function start(data){scene();
+ let d=data&&data.phase?data:null;
+ if(!d){try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){d=null}}
+ if(d&&d.phase&&(d.phase!=='event'||EVM[d.cur&&d.cur.id]))S=d;
+ render()}
+window.claude?.hot?.snapshot?.(()=>S||{});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
