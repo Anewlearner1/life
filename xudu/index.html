@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>許都宮闈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f2e8d0;--paper2:#fbf6e9;--ink:#2b2118;--ink2:#6b5a45;--red:#a8322d;--line:#cdb88c;--good:#2f7d4a;--bad:#a8322d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+button{font-family:inherit;cursor:pointer}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;border-bottom:2px solid var(--ink);background:var(--paper2)}
+header h1{margin:0;font-size:22px;font-weight:900;letter-spacing:4px}
+header h1 span{background:var(--red);color:#fff;padding:0 6px;border-radius:3px;margin-right:6px}
+#date{font-weight:700}
+#stats{display:flex;flex-wrap:wrap;gap:8px 14px;flex:1}
+.st{min-width:96px;font-size:13px;color:var(--ink2)}
+.st b{color:var(--ink);font-size:15px;margin-left:4px}
+.st .bar{height:6px;background:#e3d5b2;border-radius:3px;overflow:hidden;margin-top:2px}
+.st .bar i{display:block;height:100%;background:var(--ink);transition:width .4s}
+.st.low .bar i{background:var(--red)} .st.low b{color:var(--red)}
+.btn{border:1px solid var(--ink);background:var(--paper2);color:var(--ink);padding:6px 12px;border-radius:4px;font-size:14px}
+.btn:hover:not(:disabled){background:#efe2c2}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--red);color:#fff;border-color:var(--red)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:calc(100vh - 60px)}
+#stage{padding:24px clamp(16px,4vw,48px);display:flex;justify-content:center}
+.card{max-width:680px;width:100%;background:var(--paper2);border:2px solid var(--ink);border-radius:10px;padding:22px 24px;box-shadow:6px 6px 0 rgba(43,33,24,.15);align-self:flex-start}
+.who{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.seal{width:58px;height:58px;flex:none;border:3px solid var(--red);color:var(--red);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;background:#fff7ef}
+.who .nm{font-size:20px;font-weight:900}
+.who .sub{font-size:13px;color:var(--ink2)}
+.card h2{margin:0 0 4px;font-size:24px;font-weight:900}
+.text{font-size:17px;line-height:1.9;white-space:pre-line}
+.choices{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.choice{text-align:left;border:1px solid var(--ink);background:var(--paper);padding:10px 14px;border-radius:6px;font-size:16px;line-height:1.5}
+.choice:hover:not(:disabled){background:#efe2c2;transform:translateX(3px)}
+.choice:disabled{opacity:.4;cursor:not-allowed}
+.choice small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
+.fx{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px}
+.fx span{font-size:13px;padding:2px 8px;border-radius:12px;border:1px solid var(--line);background:var(--paper)}
+.fx .up{color:var(--good);border-color:#9cc8a8}.fx .dn{color:var(--bad);border-color:#e0a8a4}
+.pol{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.pol .choice small{font-size:12px}
+.factbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.factbl td{padding:6px 4px;border-bottom:1px dotted var(--line);vertical-align:middle}
+.factbl .btn{padding:3px 8px;font-size:12px}
+aside{background:var(--paper2);border-left:1px solid var(--line);padding:12px 14px;overflow:auto}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tabs .btn{flex:1;padding:5px}
+.tabs .btn.on{background:var(--ink);color:#fff}
+.mini{height:5px;background:#e3d5b2;border-radius:3px;overflow:hidden;margin-top:3px}
+.mini i{display:block;height:100%}
+.row{padding:8px 0;border-bottom:1px dotted var(--line);font-size:14px}
+.row .t{display:flex;justify-content:space-between;align-items:baseline}
+.row .d{color:var(--ink2);font-size:12px;margin-top:2px;line-height:1.5}
+.tagd{font-size:11px;padding:0 6px;border-radius:3px;background:var(--ink);color:#fff}
+.tagd.f{background:#8b7652}
+.log{font-size:13px;line-height:1.7;color:var(--ink2)}
+.log div{border-bottom:1px dotted var(--line);padding:3px 0}
+.muted{color:var(--ink2);font-size:13px}
+.fic{font-size:11px;color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:4px}
+.ending h3{margin:16px 0 4px;font-size:16px;border-bottom:1px solid var(--line)}
+@media (max-width:860px){
+  main{grid-template-columns:1fr}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  .pol{grid-template-columns:1fr}
+  #stage{padding:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>許都</span>宮闈</h1>
+  <div id="date"></div>
+  <div id="stats"></div>
+  <button class="btn" data-act="save">存檔</button>
+  <button class="btn" data-act="load">讀檔</button>
+</header>
+<main>
+  <div id="stage"></div>
+  <aside>
+    <div class="tabs"><button class="btn" data-tab="fac">勢力</button><button class="btn" data-tab="chr">人物</button><button class="btn" data-tab="log">紀事</button></div>
+    <div id="side"></div>
+  </aside>
+</main>
+<script>
+"use strict";
+/* ============ 基本資料 ============ */
+const STATS = { wei:'威望', jun:'軍力', min:'民心', he:'和睦', han:'漢室' };
+const STAT_TIP = { wei:'朝野對你的敬畏', jun:'可調動的兵馬', min:'百姓的支持', he:'家族與後院的安寧', han:'天子與漢臣對你的信任' };
+const FAC = {
+  zhangxiu:{ name:'張繡', place:'宛城', str:30, xin:30, req:[] },
+  lubu:{ name:'呂布', place:'徐州', str:55, xin:5, req:[] },
+  yuanshao:{ name:'袁紹', place:'河北', str:100, xin:10, req:[] },
+  yuanshu:{ name:'袁術', place:'淮南', str:50, xin:5, req:['lubu'] },
+  liubei:{ name:'劉備', place:'寄寓四方', str:30, xin:25, req:['lubu'] },
+  liubiao:{ name:'劉表', place:'荊州', str:60, xin:20, req:['zhangxiu'] },
+  ma:{ name:'馬騰', place:'西涼', str:60, xin:30, req:['yuanshao'] },
+  sun:{ name:'孫權', place:'江東', str:85, xin:10, req:['liubiao','yuanshu'] },
+  zhanglu:{ name:'張魯', place:'漢中', str:40, xin:25, req:['ma'] },
+  liuzhang:{ name:'劉璋', place:'益州', str:50, xin:30, req:['zhanglu','liubiao'] },
+};
+const CHR = {
+  bian:{ name:'卞夫人', desc:'出身寒微，識大體、善持家。曹丕、曹植之母。', met:true },
+  ding:{ name:'丁夫人', desc:'元配正室，將早逝的劉夫人之子曹昂視如己出。性情剛烈。', met:true },
+  zou:{ name:'鄒氏', desc:'張濟遺孀，身在宛城，心繫張氏宗族的存亡。' },
+  du:{ name:'杜氏', desc:'秦宜祿之妻，攜子秦朗流落下邳。關羽曾向你求娶她。' },
+  yin:{ name:'尹氏', desc:'何進的兒媳，為兒子何晏的前程奔走。' },
+  zhen:{ name:'甄氏', desc:'袁熙之妻，才名動河北。' },
+  liu:{ name:'柳青蘅', desc:'宮中女官，漢室宗親之後，周旋於天子與丞相之間。', fic:true },
+  su:{ name:'蘇婉', desc:'江東鹽商之女，掌握一條橫跨長江的商路與情報網。', fic:true },
+};
+const HALF = ['上半年','下半年'];
+const END_YEAR = 220;
+
+/* ============ 工具 ============ */
+const $ = s => document.querySelector(s);
+const rnd = (a,b) => a + Math.random()*(b-a);
+const ri = (a,b) => Math.floor(rnd(a,b+1));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const year = () => 196 + Math.floor(S.t/2);
+const dateStr = () => `建安${year()-195}年（${year()}）${HALF[S.t%2]}`;
+const fl = k => !!S.flags[k];
+const done = id => S.f[id].done;
+const tr = id => S.c[id].trust;
+const met = id => S.c[id].met;
+const doneCount = () => Object.keys(FAC).filter(done).length;
+
+/* ============ 狀態 ============ */
+let S = null, TAB = 'fac';
+function newGame(){
+  S = { t:0, s:{ wei:45, jun:50, min:50, he:55, han:60 }, f:{}, c:{}, flags:{}, seen:{}, cd:{}, log:[], phase:'intro', cur:null, res:null, over:false };
+  for (const k in FAC) S.f[k] = { str:FAC[k].str, xin:FAC[k].xin, done:false, how:null };
+  for (const k in CHR) S.c[k] = { trust: 50, met: !!CHR[k].met };
+  S.c.bian.trust = 60; S.c.ding.trust = 60;
+}
+function addLog(t){ S.log.unshift(`【${year()}${HALF[S.t%2].slice(0,1)}】${t}`); if (S.log.length > 120) S.log.pop(); }
+
+/* ============ 效果 ============ */
+// fx: { wei, jun, min, he, han, f:{id:歸心}, fs:{id:實力}, c:{id:信任}, set:[旗標], unset:[...] }
+function apply(fx){
+  const out = [];
+  if (!fx) return out;
+  for (const k in STATS) if (fx[k]){ S.s[k] = clamp(S.s[k] + fx[k], 0, 100); out.push([STATS[k], fx[k]]); }
+  if (fx.f) for (const id in fx.f){ const F = S.f[id]; if (F.done) continue; F.xin = clamp(F.xin + fx.f[id], 0, 100); out.push([`${FAC[id].name}歸心`, fx.f[id]]); }
+  if (fx.fs) for (const id in fx.fs){ const F = S.f[id]; if (F.done) continue; F.str = clamp(F.str + fx.fs[id], 0, 150); out.push([`${FAC[id].name}實力`, fx.fs[id], true]); }
+  if (fx.c) for (const id in fx.c){ const C = S.c[id]; C.met = true; C.trust = clamp(C.trust + fx.c[id], 0, 100); out.push([`${CHR[id].name}信任`, fx.c[id]]); }
+  (fx.set || []).forEach(k => S.flags[k] = true);
+  (fx.unset || []).forEach(k => delete S.flags[k]);
+  return out;
+}
+function checkSubdue(out){
+  for (const id in FAC){
+    const F = S.f[id]; if (F.done) continue;
+    if (F.xin >= 100){ F.done = true; F.how = 'peace'; out.push(...apply({ wei:6, min:3, han:-2 })); addLog(`${FAC[id].name}舉${FAC[id].place}歸順。`); S.news = (S.news||[]).concat(`${FAC[id].name}心悅誠服，舉${FAC[id].place}歸順！`); }
+    else if (F.str <= 0){ F.done = true; F.how = 'force'; out.push(...apply({ wei:8, min:-3, han:-3 })); S.flags.forced = true; addLog(`以武力平定${FAC[id].name}。`); S.news = (S.news||[]).concat(`${FAC[id].name}兵敗，${FAC[id].place}平定！`); }
+  }
+}
+const available = id => !done(id) && (FAC[id].req.length === 0 || FAC[id].req.some(done));
+
+/* ============ 方略（每回合一項） ============ */
+function warChance(id){ return clamp(S.s.jun / (S.s.jun + S.f[id].str*0.8), 0.1, 0.9); }
+function envoyGain(id){
+  let g = 10 + S.s.wei/6;
+  if (id === 'sun' && fl('su_net')) g += 6;
+  if ((id === 'liubiao' || id === 'zhangxiu') && fl('zou_envoy')) g += 5;
+  if (id === 'liubei' && fl('guanyu_grateful')) g += 6;
+  if (fl('qiuxian')) g += 3;
+  return g;
+}
+const POLICIES = [
+  { id:'tuntian', name:'屯田安民', d:'民心 +8，軍力 +3', run:() => ({ text:'你命各郡興修水利、廣開屯田。流民漸漸歸鄉。', fx:{ min:8, jun:3 } }) },
+  { id:'army', name:'整軍經武', d:'軍力 +10，民心 −3', run:() => ({ text:'徵發青壯，操練兵馬。軍容大盛，但百姓頗有怨言。', fx:{ jun:10, min:-3 } }) },
+  { id:'court', name:'入朝覲見', d:'漢室 +8，威望 +2', run:() => ({ text:'你身著朝服入宮，恭敬地向天子奏報軍國大事。百官看在眼裡。', fx:{ han:8, wei:2 } }) },
+  { id:'feast', name:'後院家宴', d:'和睦 +10，威望 −1', run:() => ({ text:'這一季你推掉幾場軍議，回府與家人共宴。孩子們搶著為你斟酒。', fx:{ he:10, wei:-1 } }) },
+];
+function doWar(id){
+  const F = S.f[id], p = warChance(id);
+  if (Math.random() < p){
+    const d = ri(28, 42);
+    return { text:`你親率大軍征討${FAC[id].name}，連戰連捷，${FAC[id].place}震動。`, fx:{ fs:{[id]:-d}, f:{[id]:8}, jun:-5, min:-2 } };
+  }
+  return { text:`征討${FAC[id].name}失利，損兵折將，只得退兵。`, fx:{ jun:-12, wei:-5, fs:{[id]:-6} } };
+}
+function doEnvoy(id){
+  const g = Math.round(envoyGain(id) + rnd(0, 8));
+  return { text:`你派出使者攜帶厚禮前往${FAC[id].place}，向${FAC[id].name}陳說利害。`, fx:{ f:{[id]:g}, wei:-1 } };
+}
+
+/* ============ 事件 ============ */
+// who: 說話者；cond(S)；prio：越高越優先（≥50 視為劇情，必定先觸發）；once 預設 true；cd: 可重複事件冷卻回合
+const EVENTS = [
+{ id:'yingdi', who:'荀彧', sub:'謀士', title:'奉迎天子', prio:100, cond:() => S.t === 0,
+  text:'天子東歸，困於洛陽廢墟，百官以野菜為食。\n荀彧進言：「奉天子以令不臣，此大義也。主公若不迎，必為他人所得。」',
+  choices:[
+    { t:'迎天子都許，修宮室以奉之', fx:{ wei:10, han:15, jun:-5, set:['tianzi'] }, r:'獻帝移駕許縣。百官重見天日，對你感激涕零。從此你「奉天子以令不臣」。' },
+    { t:'迎天子，但宮中衛士全換成我的人', fx:{ wei:15, han:3, set:['tianzi','control'] }, r:'天子到了許縣，卻發現身邊每一張面孔都是你的人。' },
+    { t:'不必理會，先取徐州', fx:{ jun:10, han:-15, wei:-5 }, r:'你錯過了天子。不久，有人在朝中議論：「曹孟德眼裡沒有漢室。」' },
+  ]},
+{ id:'liu_intro', who:'柳青蘅', fic:true, sub:'宮中女官', title:'深夜來客', prio:60, cond:() => fl('tianzi') && S.t >= 1,
+  text:'一名女官深夜求見，自稱柳青蘅。\n「陛下身邊有人日夜議論丞相。妾願為丞相耳目——只求丞相善待陛下。」\n她說話時直視著你，沒有半分怯意。',
+  choices:[
+    { t:'收她為耳目，並承諾善待天子', fx:{ c:{liu:15}, han:5, set:['liu_spy'] }, r:'柳青蘅深深一拜：「丞相今日之言，妾記住了。」' },
+    { t:'收她為耳目，不做任何承諾', fx:{ c:{liu:-8}, wei:3, set:['liu_spy'] }, r:'她沉默片刻，答應了。你看不透她在想什麼。' },
+    { t:'婉拒，請她回陛下身邊盡忠', fx:{ han:8, c:{liu:5} }, r:'「丞相是個怪人。」她笑了笑，消失在夜色裡。' },
+  ]},
+{ id:'su_intro', who:'蘇婉', fic:true, sub:'江東鹽商之女', title:'鹽船與密信', prio:40, cond:() => S.t >= 2,
+  text:'一位江東口音的年輕女子帶著帳冊求見。\n「江東鹽船每月過江三十艘。丞相若許我家在許都賣鹽，船上聽到的每一句話，丞相都會知道。」',
+  choices:[
+    { t:'准她專賣，換取情報', fx:{ c:{su:15}, jun:3, min:-2, set:['su_net'] }, r:'蘇婉收起帳冊：「丞相爽快。第一封信，下個月就到。」' },
+    { t:'准她賣鹽，但官府要抽重稅', fx:{ c:{su:-10}, jun:6, set:['su_net'] }, r:'她答應了，臨走時說：「丞相算得真精。」語氣裡聽不出喜怒。' },
+    { t:'鹽鐵乃國之大事，不容私人插手', fx:{ c:{su:-15}, min:5 }, r:'蘇婉沒有多說，收拾帳冊南下去了。' },
+  ]},
+{ id:'wan_zou', who:'鄒氏', sub:'張濟遺孀', title:'宛城的請求', prio:90, cond:() => done('zhangxiu') && !fl('wan_x'),
+  text:'張繡舉宛城歸降。其叔張濟的遺孀鄒氏求見。\n「張家上下百餘口，生死只在丞相一念。妾不求別的，只求丞相保全張氏，莫讓降將寒心。」',
+  choices:[
+    { t:'以禮相待，親自送她回張繡府中', fx:{ wei:5, c:{zou:20}, set:['wan_safe','wan_x'] }, r:'張繡聽說後，對左右說：「曹公待我以國士。」' },
+    { t:'留她在營中「作客」，以安張繡之心', fx:{ c:{zou:-20}, he:-8, set:['wan_risk','wan_x'] }, r:'營中流言四起。張繡來見你時，臉色鐵青，一句話也沒說。' },
+    { t:'請她做張繡與我之間的信使', fx:{ c:{zou:10}, wei:2, set:['zou_envoy','wan_safe','wan_x'] }, r:'鄒氏想了想：「妾願意。張家與荊州、與丞相之間，總得有人說話。」' },
+  ]},
+{ id:'wan_rebel', who:'典韋', sub:'帳前都尉', title:'宛城之變', prio:95, cond:() => fl('wan_risk'),
+  text:'三更時分，喊殺聲四起——張繡聽從賈詡之計，夜襲曹營！\n典韋渾身是血守在營門：「主公快走！末將擋住他們！」',
+  choices:[
+    { t:'與長子曹昂、姪子曹安民一同突圍', run:() => {
+        const out = apply({ jun:-15, wei:-10, unset:['wan_risk'] });
+        Object.assign(S.f.zhangxiu, { done:false, how:null, xin:0, str:35 });
+        if (Math.random() < 0.6){ out.push(...apply({ set:['ang_dead'], he:-15, c:{ding:-40} })); return { r:'曹昂把自己的馬讓給了你。你逃出生天，他卻沒有。典韋戰死在營門。張繡再度叛離。', out }; }
+        return { r:'你們在亂軍中衝出重圍。典韋戰死在營門，他的戟到最後都沒有放下。張繡再度叛離。', out };
+      }},
+    { t:'親自斷後，讓曹昂先走', run:() => {
+        const out = apply({ jun:-10, wei:5, unset:['wan_risk'] });
+        Object.assign(S.f.zhangxiu, { done:false, how:null, xin:0, str:35 });
+        if (Math.random() < 0.4){ out.push(...apply({ min:-5, jun:-5 })); return { r:'你右臂中了一箭，所幸無性命之憂。將士們看見主公斷後，無不動容。張繡再度叛離。', out }; }
+        return { r:'你斷後成功，全軍有序撤離。這一夜的事，將士們傳頌了許多年。張繡再度叛離。', out };
+      }},
+  ]},
+{ id:'ding_rage', who:'丁夫人', sub:'正室', title:'「還我兒來」', prio:90, cond:() => fl('ang_dead'),
+  text:'丁夫人日夜哭泣：「你把我的兒子害死了，卻像沒事一樣！」\n她收拾行裝，回了娘家。',
+  choices:[
+    { t:'親自去她娘家，撫著她的背認錯', run:() => {
+        const out = apply({ c:{ding:15}, wei:-3 });
+        if (tr('ding') >= 40){ out.push(...apply({ he:8 })); return { r:'她織著布，很久沒有回頭。最後輕聲說：「回去吧……我跟你回去。」', out }; }
+        out.push(...apply({ set:['ding_left'] })); return { r:'她始終沒有回頭。你站在門外說：「真訣矣。」從此兩人再未相見。', out };
+      }},
+    { t:'由她去吧，立卞夫人為正室', fx:{ c:{bian:20, ding:-30}, he:-5, set:['bian_main','ding_left'] }, r:'卞夫人接下了正室之位。她每逢年節，仍派人給丁夫人送去衣食。' },
+    { t:'發誓向張繡討回血債', fx:{ f:{zhangxiu:-20}, fs:{zhangxiu:5}, c:{ding:10}, jun:-3 }, r:'丁夫人看著你，什麼也沒說。張繡聽說後，加緊了城防。' },
+  ]},
+{ id:'du_xiapi', who:'杜氏', sub:'秦宜祿之妻', title:'沒人問過她', prio:85, cond:() => done('lubu'),
+  text:'下邳城破，呂布伏誅。秦宜祿之妻杜氏攜子秦朗求見。\n關羽此前三次請求，城破之後要娶杜氏。\n杜氏說：「妾聽說自己被許了人。可是從頭到尾，沒有一個人問過妾。」',
+  choices:[
+    { t:'問她本人的意思', fx:{ c:{du:20}, min:3, set:['du_house'] }, r:'她要求在許都安身，親自撫養秦朗，自謀生計。你應允了。後來她在府中掌管織造，井井有條。' },
+    { t:'照先前約定，許配關羽', fx:{ c:{du:-15}, f:{liubei:15}, set:['guanyu_grateful'] }, r:'關羽大喜拜謝。杜氏上車前回頭看了你一眼。' },
+    { t:'留在丞相府', fx:{ he:-8, f:{liubei:-15}, c:{du:-5}, set:['du_house'] }, r:'關羽得知後，心中不快，此後見你總是神色淡淡。' },
+  ]},
+{ id:'yin', who:'尹氏', sub:'何進兒媳', title:'一個母親的請求', prio:30, cond:() => S.t >= 4,
+  text:'尹氏帶著年幼的兒子何晏前來。\n「晏兒聰慧過人，卻因是何家之後，處處被人看輕。妾不求富貴，只求他有條路走。」',
+  choices:[
+    { t:'收何晏為養子，入府讀書', fx:{ c:{yin:20}, he:-5, han:3, set:['heyan'] }, r:'何晏在府中長大，聰明得連曹丕都有些嫉妒。' },
+    { t:'為何晏安排讀書入仕之路', fx:{ c:{yin:10}, wei:2 }, r:'尹氏道謝離去。不久許都士人都說：「丞相不念舊惡。」' },
+    { t:'婉拒', fx:{ c:{yin:-10} }, r:'尹氏沒有哭，只是牽著兒子安靜地走了。' },
+  ]},
+{ id:'bian_ding', who:'卞夫人', sub:'夫人', title:'家務之爭', prio:25, cond:() => S.t >= 5 && !fl('ding_left'),
+  text:'丁夫人責備卞夫人越過自己，私自處理府中用度。\n卞夫人低頭不語，下人們都在偷看你的臉色。',
+  choices:[
+    { t:'支持丁夫人，正室的規矩不能亂', fx:{ c:{ding:10, bian:-8} }, r:'丁夫人臉色稍霽。卞夫人回房後，照常吩咐晚飯。' },
+    { t:'支持卞夫人，她處置得當', fx:{ c:{bian:10, ding:-10}, he:-3 }, r:'丁夫人冷笑一聲，拂袖而去。' },
+    { t:'請兩位夫人共同主持年節家宴', fx:{ he:8, wei:-1 }, r:'家宴上兩人一左一右，誰也不肯先開口——但總算坐到了一起。' },
+  ]},
+{ id:'yidai', who:'柳青蘅', fic:true, sub:'宮中女官', title:'衣帶詔', prio:80, cond:() => fl('tianzi') && year() >= 199,
+  pre:() => {
+    if (fl('liu_spy') && tr('liu') >= 50) return { text:'柳青蘅冒險出宮，帶來一個驚人的消息：「董承等人持有陛下縫在衣帶裡的密詔，要誅殺丞相。」', fx:{} };
+    return { text:'刺客在你回府的路上動手，你險些喪命。審問之下才知道：董承等人持有天子縫在衣帶裡的密詔，要誅殺你。', fx:{ jun:-8, wei:-5 } };
+  },
+  text:'',
+  choices:[
+    { t:'誅殺董承一黨，一個不留', fx:{ han:-20, wei:10, set:['purge'] }, r:'許都血流成河。天子在宮中整整三天沒有說話。' },
+    { t:'只誅首惡，赦免其餘', fx:{ han:-8, wei:5, min:3 }, r:'朝臣們暗中鬆了口氣，也記住了你的手段。' },
+    { t:'隱忍不發，對天子加倍恭敬', fx:{ han:10, wei:-10, c:{liu:10} }, r:'有人說你軟弱。也有人說，這才是真正可怕的人。' },
+  ]},
+{ id:'liu_double', who:'柳青蘅', fic:true, sub:'宮中女官', title:'雙面', prio:70, cond:() => fl('liu_spy') && tr('liu') < 35 && year() >= 200,
+  text:'你的人截下一封信：柳青蘅一直把你的動向，報給天子身邊的人。\n她被押到你面前，神色平靜：「丞相從沒答應過善待陛下。妾只好自己護著他。」',
+  choices:[
+    { t:'處死她', fx:{ han:-12, he:-3, unset:['liu_spy'], set:['liu_dead'] }, r:'消息傳入宮中，天子摔碎了一隻玉杯。' },
+    { t:'逐出宮廷', fx:{ han:-3, unset:['liu_spy'] }, r:'她走得很平靜，好像早就等著這一天。' },
+    { t:'坦誠相待：請她轉告陛下，我無篡逆之心', fx:{ han:8, c:{liu:25} }, r:'柳青蘅看了你很久：「這句話，妾會一字不差地帶到。」' },
+  ]},
+{ id:'liu_loyal', who:'柳青蘅', fic:true, sub:'宮中女官', title:'周公二字', prio:50, cond:() => fl('liu_spy') && tr('liu') >= 70 && year() >= 204,
+  text:'柳青蘅帶來天子的口信：「陛下說，若丞相始終守臣節，他願親筆寫下『周公』二字相贈。」',
+  choices:[
+    { t:'叩謝天恩，承諾終身為漢臣', fx:{ han:15, wei:5, set:['zhougong'] }, r:'那幅字掛在你的書房裡。每次想做出格的事，你都會看它一眼。' },
+    { t:'笑而不答', fx:{ wei:3, c:{liu:-10} }, r:'柳青蘅沒有追問，但那天之後，她來得少了。' },
+  ]},
+{ id:'zou_envoy', who:'鄒氏', sub:'張濟遺孀', title:'襄陽之行', prio:45, cond:() => fl('zou_envoy') && done('zhangxiu') && !done('liubiao') && year() >= 199,
+  text:'鄒氏求見：「張家與劉荊州素有往來。妾願親赴襄陽，替丞相說幾句話。」',
+  choices:[
+    { t:'派她去，配以護衛與厚禮', fx:{ f:{liubiao:20}, c:{zou:10} }, r:'數月後她平安歸來：「劉荊州年老多疑，但他聽進去了。」' },
+    { t:'太危險了，不必冒險', fx:{ c:{zou:-5} }, r:'「丞相是怕妾一去不回吧。」她笑了笑，沒有再提。' },
+  ]},
+{ id:'zhangxiu_guandu', who:'張繡', sub:'降將', title:'願為先鋒', prio:50, cond:() => fl('wan_safe') && done('zhangxiu') && !done('yuanshao') && year() >= 200,
+  text:'袁紹大軍南下。張繡入帳請戰：「末將受丞相不殺之恩，又蒙保全家小，願為先鋒！」',
+  choices:[
+    { t:'准！命他領軍迎敵', fx:{ fs:{yuanshao:-15}, wei:3 }, r:'張繡力戰，斬將奪旗，袁軍前鋒大挫。' },
+    { t:'命他留守許都', fx:{ jun:5 }, r:'張繡領命而去，許都固若金湯。' },
+  ]},
+{ id:'guandu', who:'許攸', sub:'袁紹謀士', title:'烏巢', prio:85, cond:() => !done('yuanshao') && year() >= 200 && year() <= 204,
+  text:'袁紹謀士許攸深夜來投，赤著腳出來迎他的是你。\n「袁紹糧草盡屯烏巢，守備鬆弛。丞相若親率精兵夜襲，袁軍不戰自潰！」',
+  choices:[
+    { t:'信他，親率五千精兵夜襲烏巢', run:() => {
+        if (Math.random() < 0.75) return { r:'烏巢的大火燒了一整夜。袁軍軍心大亂，張郃、高覽陣前來降。', out: apply({ fs:{yuanshao:-50}, f:{yuanshao:15}, wei:15 }) };
+        return { r:'烏巢早有防備，你的奇兵遭到伏擊，狼狽退回。', out: apply({ jun:-20, wei:-10 }) };
+      }},
+    { t:'恐其有詐，堅守官渡', fx:{ jun:-5, fs:{yuanshao:-8} }, r:'兩軍對峙，糧草一天天少下去。' },
+    { t:'先扣住許攸，派探子查證', run:() => {
+        if (Math.random() < 0.5) return { r:'探子回報屬實。你兵發烏巢，雖遲了一步，仍燒掉大半糧草。', out: apply({ fs:{yuanshao:-35}, wei:8 }) };
+        return { r:'探子還在路上，袁紹已將糧草轉移。許攸氣得大罵你多疑。', out: apply({ wei:-3 }) };
+      }},
+  ]},
+{ id:'zhen', who:'甄氏', sub:'袁熙之妻', title:'鄴城', prio:85, cond:() => done('yuanshao'),
+  text:'鄴城破。袁熙之妻甄氏與婆婆被困在袁府，曹丕先一步闖了進去。\n甄氏對你說：「袁家婦孺數十人，請丞相給條生路。至於妾的去留——請丞相記得，妾也是人，也有自己的主意。」',
+  choices:[
+    { t:'保全袁家婦孺，讓她自己決定去留', fx:{ c:{zhen:20}, min:8, wei:3, set:['zhen_free'] }, r:'她選擇留在鄴城，主持袁府舊人的安置。河北士民聽說後，對你多了幾分敬意。' },
+    { t:'許配曹丕', fx:{ c:{zhen:-10}, set:['zhen_pi'] }, r:'曹丕喜出望外。甄氏行禮謝恩，眼裡卻沒有笑意。' },
+    { t:'送她與袁家婦孺北歸', fx:{ wei:5, c:{zhen:10}, min:3 }, r:'車隊北去。河北人說：「曹公不為難孤兒寡婦。」' },
+  ]},
+{ id:'zhen_later', who:'甄氏', sub:'袁熙之妻', title:'登門求娶', prio:35, cond:() => fl('zhen_free') && year() >= 206,
+  text:'曹丕三次前往鄴城拜訪甄氏。這一回他來求你：「父親，兒想娶她——她說，只要父親不逼她，她願意。」',
+  choices:[
+    { t:'成全他們', fx:{ he:8, c:{zhen:10}, set:['zhen_pi'] }, r:'婚禮辦得簡樸。甄氏說，這是她自己選的路。' },
+    { t:'婚姻大事，豈能兒戲', fx:{ he:-5, c:{zhen:-5} }, r:'曹丕悶悶不樂了很久。' },
+  ]},
+{ id:'chibi', who:'程昱', sub:'謀士', title:'順江東下', prio:80, cond:() => done('liubiao') && !done('sun') && year() >= 207,
+  text:'荊州已定，水軍號稱八十萬。\n程昱說：「孫權年少，若不降，正可順江東下，一戰而定江東！」',
+  choices:[
+    { t:'揮師南下', run:() => {
+        if (fl('su_net') && tr('su') >= 60) return { r:'蘇婉的密信在決戰前夜送到：「黃蓋詐降，是火攻！」你命戰船散開，火船撲了個空。江東震動。', out: apply({ fs:{sun:-35}, f:{sun:20}, wei:12 }) };
+        if (Math.random() < 0.7) return { r:'東南風起，火船衝入連環戰船，赤壁一片火海。你在烏林道上狼狽北撤。', out: apply({ jun:-30, wei:-15, min:-5 }) };
+        return { r:'大霧阻住了江東的火攻。兩軍苦戰，江東元氣大傷。', out: apply({ fs:{sun:-20}, jun:-10 }) };
+      }},
+    { t:'遣使勸降', run:() => ({ r:'使者帶著你的親筆信過江。江東群臣爭論了三天三夜。', out: apply({ f:{sun: fl('su_net') ? 25 : 15} }) }) },
+    { t:'鞏固荊州，休養生息', fx:{ min:8, jun:5 }, r:'你沒有渡江。多年以後，有人說這是你一生中最冷靜的決定。' },
+  ]},
+{ id:'su_intel', who:'蘇婉', fic:true, sub:'江東鹽商之女', title:'吳夫人病重', prio:45, cond:() => fl('su_net') && tr('su') >= 55 && !done('sun') && year() >= 203,
+  text:'蘇婉帶來江東的消息：「吳侯之母吳夫人病重。吳侯事母至孝，日夜守在床前。」',
+  choices:[
+    { t:'派名醫攜藥材前往探望', fx:{ f:{sun:20}, c:{su:5} }, r:'吳夫人的病好轉了。孫權在回信裡第一次稱你為「曹公」。' },
+    { t:'趁機離間孫氏宗親', fx:{ fs:{sun:-15}, f:{sun:-10}, c:{su:-15} }, r:'計策奏效了。但蘇婉說：「這件事，妾不想再做第二次。」' },
+  ]},
+{ id:'du_qinlang', who:'杜氏', sub:'府中掌織造', title:'秦朗', prio:30, cond:() => fl('du_house') && year() >= 205,
+  text:'杜氏說：「朗兒大了，想跟著將軍們學本事。妾不求他富貴，只求他做個正派人。」',
+  choices:[
+    { t:'收秦朗為養子，帶在身邊', fx:{ c:{du:15}, he:-3, wei:2 }, r:'你常對賓客說：「世上有人像我這樣疼愛假子的嗎？」' },
+    { t:'送他從軍歷練', fx:{ jun:3, c:{du:5} }, r:'秦朗從小兵做起，沒有人知道他和丞相府的關係。' },
+  ]},
+{ id:'heyan', who:'尹氏', sub:'何進兒媳', title:'世子的衣裳', prio:25, cond:() => fl('heyan') && year() >= 208,
+  text:'何晏在府中穿得與世子一般無二，曹丕看不順眼，鬧到你面前。尹氏在一旁默不作聲。',
+  choices:[
+    { t:'責令何晏改穿', fx:{ c:{yin:-5}, he:3 }, r:'何晏在地上畫了個方框站進去：「這是何家的屋子。」' },
+    { t:'一件衣裳而已，由他去', fx:{ he:-5, c:{yin:5} }, r:'曹丕從此更不喜歡這個「弟弟」了。' },
+  ]},
+{ id:'heir', who:'卞夫人', sub:'夫人', title:'立嗣', prio:70, cond:() => year() >= 210,
+  text:'卞夫人說：「子桓與子建兄弟，近來門下各結黨羽。夫君心裡，究竟屬意誰？」',
+  choices:[
+    { t:'立長子曹昂', cond:() => !fl('ang_dead'), fx:{ set:['heir_ang'], wei:8, he:8, c:{ding:15} }, r:'曹昂歷經戰陣，眾望所歸。兩個弟弟都服氣。' },
+    { t:'立曹丕', fx:{ set:['heir_pi'], wei:5, he:3, c:{bian:5} }, r:'曹丕跪謝，強忍著沒有笑出來。' },
+    { t:'立曹植', fx:{ set:['heir_zhi'], wei:-5, he:-5 }, r:'曹植的詩傳遍許都，但群臣議論紛紛。' },
+    { t:'再看看', fx:{ he:-10 }, r:'兩邊的門客鬥得更凶了。' },
+  ]},
+{ id:'caojie', who:'曹節', sub:'你的女兒', title:'入宮', prio:40, cond:() => fl('tianzi') && year() >= 212,
+  text:'有人建議把你的女兒曹節送入宮中。\n曹節來找你：「女兒的事，爹爹至少問我一句。」',
+  choices:[
+    { t:'問她的意願', run:() => ({ r:'她沉吟良久：「陛下身邊需要一個說真話的人。女兒去。」', out: apply({ han:12, he:3, wei:5 }) }) },
+    { t:'直接定下', fx:{ han:8, he:-8, wei:8 }, r:'曹節入宮那天，沒有回頭看你。' },
+    { t:'不送', fx:{ han:-3, he:3 }, r:'曹節鬆了口氣，朝臣們卻開始猜測你的打算。' },
+  ]},
+{ id:'qiuxian', who:'荀攸', sub:'謀士', title:'唯才是舉', prio:50, cond:() => year() >= 210,
+  text:'荀攸問：「天下未定，正是用人之際。主公是否下令，不問出身品行，唯才是舉？」',
+  choices:[
+    { t:'頒布求賢令：唯才是舉', fx:{ wei:8, han:-5, min:3, set:['qiuxian'] }, r:'寒門之士紛紛來投。各地勢力也聽說了你的氣度。' },
+    { t:'仍以德行取士', fx:{ han:5 }, r:'士大夫們很滿意。' },
+  ]},
+{ id:'kongrong', who:'孔融', sub:'名士', title:'譏諷', prio:20, cond:() => year() >= 205,
+  text:'孔融又上書了，這次譏諷你的禁酒令：「天有酒旗之星，地有酒泉之郡……」朝臣們都在偷笑。',
+  choices:[
+    { t:'一笑置之', fx:{ han:5, wei:-5 }, r:'孔融更加得意了。' },
+    { t:'治他的罪', fx:{ han:-12, min:-6, wei:5 }, r:'孔融被處死。天下士人為之噤聲。' },
+  ]},
+/* ---- 可重複事件 ---- */
+{ id:'rumor', who:'程昱', sub:'謀士', title:'流言', prio:15, once:false, cd:6, cond:() => S.t >= 3,
+  text:'許都街頭流傳童謠，說你「欲效王莽」。',
+  choices:[
+    { t:'請天子下詔澄清', fx:{ han:6, wei:-4 }, r:'詔書一下，流言稍歇。' },
+    { t:'捉拿造謠之人', fx:{ wei:4, min:-6 }, r:'牢裡塞滿了人，街頭安靜了。' },
+    { t:'清者自清', fx:{ han:-5 }, r:'流言越傳越廣。' },
+  ]},
+{ id:'harem', who:'卞夫人', sub:'夫人', title:'後院失和', prio:20, once:false, cd:5, cond:() => S.s.he < 60,
+  text:'府中為了一點小事吵得不可開交，下人們分成兩派。',
+  choices:[
+    { t:'設宴調解', fx:{ he:10, wei:-2 }, r:'一頓飯吃完，氣氛總算緩和了。' },
+    { t:'嚴令禁止私鬥', fx:{ he:4, c:{bian:-3} }, r:'表面平靜了，暗流仍在。' },
+    { t:'公務要緊，不聞不問', fx:{ he:-5, wei:2 }, r:'吵鬧聲傳到了大堂上。' },
+  ]},
+{ id:'plague', who:'華佗', sub:'醫者', title:'軍中疫病', prio:15, once:false, cd:7, cond:() => S.t >= 4,
+  text:'軍中疫病流行，每天都有士兵倒下。',
+  choices:[
+    { t:'隔離病營，延請名醫', fx:{ jun:-5, min:4 }, r:'疫情漸漸受到控制。' },
+    { t:'照常操練', fx:{ jun:-12 }, r:'病倒的人越來越多。' },
+  ]},
+{ id:'tuntian2', who:'棗祗', sub:'屯田都尉', title:'屯田之議', prio:15, once:false, cd:6, cond:() => true,
+  text:'棗祗建議：「招募流民屯田，官府出牛、民出力，收成按比例分配。」',
+  choices:[
+    { t:'擴大屯田', fx:{ min:5, jun:4 }, r:'糧倉漸漸滿了。' },
+    { t:'減輕田租', fx:{ min:10, jun:-3 }, r:'百姓感恩戴德。' },
+  ]},
+{ id:'assassin', who:'許褚', sub:'虎衛', title:'刺客', prio:15, once:false, cd:8, cond:() => S.t >= 5,
+  pre:() => {
+    if (fl('liu_spy') && tr('liu') >= 50) return { text:'柳青蘅提前送來警告：今夜有刺客。許褚在屏風後等著，刺客自投羅網。', fx:{ wei:2 } };
+    if (fl('su_net') && tr('su') >= 50) return { text:'蘇婉的密信說，有江湖刺客受雇北上。許褚加強戒備，刺客被擒。', fx:{ wei:2 } };
+    return { text:'深夜，一名刺客潛入相府，被許褚當場格殺。你驚出一身冷汗。', fx:{ wei:-2 } };
+  },
+  text:'',
+  choices:[
+    { t:'加強護衛', fx:{ jun:-4 }, r:'相府從此夜夜燈火通明。' },
+    { t:'大索全城', fx:{ min:-7, wei:3 }, r:'許都人心惶惶。' },
+  ]},
+{ id:'hanchen', who:'漢臣', sub:'朝中老臣', title:'請天子親政', prio:15, once:false, cd:7, cond:() => fl('tianzi') && S.t >= 6,
+  text:'幾位老臣聯名上書，請天子親掌部分政務。',
+  choices:[
+    { t:'准許天子處理部分政務', fx:{ han:10, wei:-5 }, r:'天子很高興，老臣們老淚縱橫。' },
+    { t:'駁回', fx:{ han:-8, wei:3 }, r:'奏章被原封不動地退了回去。' },
+  ]},
+{ id:'unrest', who:'夏侯惇', sub:'將軍', title:'舊部作亂', prio:20, once:false, cd:6, cond:() => fl('forced'),
+  text:'被武力平定的地方，舊部聚眾作亂。',
+  choices:[
+    { t:'出兵鎮壓', fx:{ jun:-6, wei:3 }, r:'亂事平定，但仇恨仍在。' },
+    { t:'赦免裹脅之人，安撫地方', fx:{ min:5, wei:-3 }, r:'大部分人放下了兵器。' },
+  ]},
+{ id:'scholar', who:'荀彧', sub:'謀士', title:'名士來投', prio:15, once:false, cd:6, cond:() => S.t >= 2,
+  text:'一位頗有名望的士人前來投效，言談之間對你多有批評。',
+  choices:[
+    { t:'虛心納諫，委以重任', fx:{ wei:5, han:2 }, r:'天下士人都說你有容人之量。' },
+    { t:'以禮相待，但不重用', fx:{ wei:1 }, r:'他住了幾個月，便告辭了。' },
+  ]},
+{ id:'feast2', who:'卞夫人', sub:'夫人', title:'歲末', prio:12, once:false, cd:4, cond:() => S.t % 2 === 1,
+  text:'年關將近，府中準備家宴。孩子們問你今年會不會回來。',
+  choices:[
+    { t:'推掉一切應酬，回家過年', fx:{ he:8 }, r:'曹沖把一盞燈籠塞到你手裡。' },
+    { t:'軍務繁忙，派人送禮回去', fx:{ he:-4, wei:2 }, r:'禮物送到了，空著的那個座位也還空著。' },
+  ]},
+];
+const QUIET = { id:'quiet', who:'書吏', sub:'相府', title:'四方無事', text:'這半年難得清靜。',
+  choices:[ { t:'讀兵書，註《孫子》', fx:{ wei:2 }, r:'你在書頁邊寫下密密麻麻的註解。' }, { t:'登高賦詩', fx:{ min:2, he:2 }, r:'「對酒當歌，人生幾何……」' } ] };
+
+function drawEvent(){
+  const ok = EVENTS.filter(e => {
+    if (e.once !== false && S.seen[e.id]) return false;
+    if (e.once === false && S.cd[e.id] > S.t) return false;
+    return e.cond();
+  });
+  if (!ok.length) return QUIET;
+  ok.sort((a,b) => b.prio - a.prio);
+  if (ok[0].prio >= 50) return ok[0];
+  const total = ok.reduce((s,e) => s + e.prio, 0); let r = Math.random()*total;
+  for (const e of ok){ r -= e.prio; if (r <= 0) return e; }
+  return ok[0];
+}
+const evById = id => id === 'quiet' ? QUIET : EVENTS.find(e => e.id === id);
+
+/* ============ 流程 ============ */
+function startTurn(){
+  S.phase = 'policy'; S.res = null; S.news = [];
+  render();
+}
+function choosePolicy(kind, id){
+  let r;
+  if (kind === 'war') r = doWar(id);
+  else if (kind === 'envoy') r = doEnvoy(id);
+  else r = POLICIES.find(p => p.id === kind).run();
+  S.news = [];
+  const out = apply(r.fx); checkSubdue(out);
+  addLog(r.text.replace(/\n/g, ''));
+  S.res = { title:'方略', text: r.text + (S.news.length ? '\n\n' + S.news.join('\n') : ''), out };
+  S.phase = 'policyResult';
+  if (!checkLose()) render();
+}
+function toEvent(){
+  const e = drawEvent();
+  S.seen[e.id] = true; if (e.cd) S.cd[e.id] = S.t + e.cd;
+  let text = e.text, preOut = [];
+  if (e.pre){ const p = e.pre(); text = (p.text + (e.text ? '\n' + e.text : '')); preOut = apply(p.fx); }
+  S.cur = { id:e.id, text, preOut };
+  S.phase = 'event';
+  if (!checkLose()) render();
+}
+function chooseEvent(i){
+  const e = evById(S.cur.id), c = e.choices[i];
+  S.news = [];
+  let r, out;
+  if (c.run){ const x = c.run(); r = x.r; out = x.out; }
+  else { out = apply(c.fx); r = c.r; }
+  out = S.cur.preOut.concat(out);
+  checkSubdue(out);
+  addLog(`${e.title}：${c.t}`);
+  S.res = { title:e.title, who:e.who, text: r + (S.news.length ? '\n\n' + S.news.join('\n') : ''), out };
+  S.phase = 'eventResult';
+  if (!checkLose()) render();
+}
+function nextTurn(){
+  // 季節流逝：微幅消耗、勢力恢復
+  S.s.he = clamp(S.s.he - 1, 0, 100);
+  for (const id in FAC){ const F = S.f[id]; if (!F.done){ F.str = Math.min(FAC[id].str*1.2, F.str + 2); F.xin = Math.max(0, F.xin - 1); } }
+  S.t++;
+  if (checkLose()) return;
+  if (doneCount() === Object.keys(FAC).length || year() > END_YEAR){ ending(); return; }
+  startTurn();
+}
+function checkLose(){
+  const zero = Object.keys(STATS).find(k => S.s[k] <= 0);
+  if (!zero) return false;
+  const T = {
+    wei:['眾叛親離','你的命令再也無人聽從。部將們一個個離你而去，你在許都的深宅裡度過了最後的歲月。'],
+    jun:['兵敗身死','你再也召集不到足以一戰的兵馬。群雄並起，許都陷落。'],
+    min:['民變四起','百姓揭竿而起，「蒼天已死」的口號再度響徹中原。你的霸業在民怨中崩塌。'],
+    he:['禍起蕭牆','家中的裂痕終於撕開。兒子們刀兵相向，你一手建立的一切在骨肉相殘中化為烏有。'],
+    han:['天下共討','天子再降密詔，這一次天下諸侯共舉義旗，討伐「國賊曹操」。'],
+  }[zero];
+  showEnding(T[0], T[1], true);
+  return true;
+}
+function ending(){
+  const all = doneCount() === Object.keys(FAC).length, n = doneCount();
+  let title, text;
+  if (all && S.s.han >= 50){ title = '周公吐哺'; text = '四海歸一，而你終身未曾稱帝。天子親自為你送葬，史官寫道：「周公吐哺，天下歸心。」'; }
+  else if (all){ title = '魏武開基'; text = '天下已定，漢室名存實亡。你受封魏王，你的兒子接受了禪讓，新的王朝由此開始。'; }
+  else if (n >= 7){ title = '三分天下'; text = `你平定了 ${n} 方勢力，北方一統，但未能盡收天下。長江與蜀道之外，仍有人與你的子孫爭衡。`; }
+  else { title = '霸業未竟'; text = `二十多年過去，你只平定了 ${n} 方勢力。「老驥伏櫪，志在千里」——可惜歲月不待人。`; }
+  showEnding(title, text, false);
+}
+function epilogue(){
+  const lines = [];
+  const heir = fl('heir_ang') ? '曹昂' : fl('heir_pi') ? '曹丕' : fl('heir_zhi') ? '曹植' : null;
+  lines.push(heir ? `繼承人：${heir}。` + (S.s.he >= 50 ? '兄弟和睦，交接平穩。' : '兄弟之間嫌隙已深，暗潮洶湧。') : '你始終沒有立嗣。你死後，諸子爭位。');
+  const fate = {
+    bian:['卞夫人成為一代賢后，以節儉聞名。','卞夫人與你漸行漸遠，晚年獨居深宮。'],
+    ding:['丁夫人終於原諒了你。','丁夫人終身未再見你一面。你臨終時說：「若死而有靈，子脩問我母所在，我將何辭以答？」'],
+    zou:['鄒氏成為張氏與曹家之間的橋樑，張繡家族得以善終。','鄒氏帶著張家人遠走他鄉，再無音訊。'],
+    du:['杜氏在許都經營織坊，秦朗後來官至驍騎將軍。','杜氏帶著秦朗離開了許都。'],
+    yin:['尹氏看著何晏成為名動一時的玄學家。','尹氏帶著何晏，在許都過著清苦的日子。'],
+    zhen:['甄氏以才德聞名，河北士民一直感念她。','甄氏一生鬱鬱，留下一首〈塘上行〉。'],
+    liu:['柳青蘅成了天子與相府之間最可靠的信使，到老都是。','柳青蘅消失在宮牆之內，沒有人知道她最後去了哪裡。'],
+    su:['蘇婉的鹽船行遍長江南北，她成了天下最富有的女人之一。','蘇婉的商號關閉了，她回到江東，再不提許都的事。'],
+  };
+  for (const id in CHR){
+    if (!met(id)) continue;
+    if (id === 'liu' && fl('liu_dead')){ lines.push('柳青蘅死在了你的命令之下。'); continue; }
+    if (id === 'ding' && fl('ding_left')){ lines.push(fate.ding[1]); continue; }
+    lines.push(fate[id][tr(id) >= 55 ? 0 : 1]);
+  }
+  return lines;
+}
+function showEnding(title, text, lose){
+  S.over = true; S.phase = 'end';
+  S.res = { title, text, lose, epi: epilogue() };
+  addLog(`結局：${title}`);
+  render();
+}
+
+/* ============ 畫面 ============ */
+function render(){ renderHeader(); renderStage(); renderSide(); }
+function renderHeader(){
+  $('#date').textContent = S ? dateStr() : '';
+  $('#stats').innerHTML = S ? Object.keys(STATS).map(k => `<div class="st ${S.s[k] <= 20 ? 'low' : ''}" title="${STAT_TIP[k]}">${STATS[k]}<b>${S.s[k]}</b><div class="bar"><i style="width:${S.s[k]}%"></i></div></div>`).join('') : '';
+}
+function fxHtml(out){
+  if (!out || !out.length) return '';
+  return `<div class="fx">${out.map(([n,v,inv]) => { const good = inv ? v < 0 : v > 0; return `<span class="${good ? 'up' : 'dn'}">${esc(n)} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`; }).join('')}</div>`;
+}
+function whoHtml(name, sub, fic){
+  return `<div class="who"><div class="seal">${esc(name[0])}</div><div><div class="nm">${esc(name)}${fic ? '<span class="fic">虛構</span>' : ''}</div><div class="sub">${esc(sub || '')}</div></div></div>`;
+}
+function renderStage(){
+  const st = $('#stage');
+  if (!S || S.phase === 'intro'){
+    let hasSave = false; try { hasSave = !!localStorage.getItem('xudu-save'); } catch(e){}
+    st.innerHTML = `<div class="card">${whoHtml('曹操','司空，字孟德')}
+      <h2>許都宮闈</h2>
+      <div class="text">建安元年，天下大亂。你是曹操。
+城外群雄割據，城內有天子、有朝臣、有家人。
+每半年，你決定一項<b>方略</b>——征討、遣使、屯田、入朝或回家。然後，總會有人來找你。
+
+<b>目標</b>：在 ${END_YEAR} 年之前平定十方勢力。可以用兵，也可以讓對方心悅誠服地歸順。
+<b>注意</b>：威望、軍力、民心、和睦、漢室，任何一項歸零，你的故事就結束了。
+
+<span class="muted">故事取材自史書，並有大量虛構改編；標示「虛構」的人物為原創角色。</span></div>
+      <div class="choices"><button class="choice" data-act="start">開始</button>${hasSave ? '<button class="choice" data-act="load">讀取存檔</button>' : ''}</div></div>`;
+    return;
+  }
+  if (S.phase === 'policy'){
+    const facs = Object.keys(FAC).filter(available);
+    st.innerHTML = `<div class="card"><h2>${dateStr()}・方略</h2>
+      <div class="text">這半年，你要把心力放在哪裡？</div>
+      <div class="pol">${POLICIES.map(p => `<button class="choice" data-act="pol" data-k="${p.id}">${p.name}<small>${p.d}</small></button>`).join('')}</div>
+      <h3 style="margin:18px 0 4px;font-size:16px">對外</h3>
+      <table class="factbl">${facs.map(id => { const F = S.f[id];
+        return `<tr><td><b>${FAC[id].name}</b> <span class="muted">${FAC[id].place}</span><div class="mini"><i style="width:${F.xin}%;background:var(--good)"></i></div></td>
+          <td class="muted">實力 ${F.str}<br>歸心 ${F.xin}</td>
+          <td style="text-align:right;white-space:nowrap"><button class="btn" data-act="war" data-k="${id}">征討 ${Math.round(warChance(id)*100)}%</button> <button class="btn" data-act="envoy" data-k="${id}">遣使</button></td></tr>`; }).join('')}</table>
+      <div class="muted" style="margin-top:8px">實力降到 0 即以武力平定；歸心達到 100 則和平歸順。</div></div>`;
+    return;
+  }
+  if (S.phase === 'policyResult' || S.phase === 'eventResult'){
+    const R = S.res, ev = S.phase === 'eventResult';
+    st.innerHTML = `<div class="card">${ev && R.who ? whoHtml(R.who, evById(S.cur.id).sub, evById(S.cur.id).fic) : ''}<h2>${esc(R.title)}</h2>
+      <div class="text">${esc(R.text)}</div>${fxHtml(R.out)}
+      <div class="choices"><button class="choice" data-act="${ev ? 'next' : 'toevent'}">${ev ? '下一個半年 ▶' : '繼續 ▶'}</button></div></div>`;
+    return;
+  }
+  if (S.phase === 'event'){
+    const e = evById(S.cur.id);
+    st.innerHTML = `<div class="card">${whoHtml(e.who, e.sub, e.fic)}<h2>${esc(e.title)}</h2>
+      <div class="text">${esc(S.cur.text)}</div>${fxHtml(S.cur.preOut)}
+      <div class="choices">${e.choices.map((c,i) => c.cond && !c.cond() ? '' : `<button class="choice" data-act="ev" data-i="${i}">${esc(c.t)}</button>`).join('')}</div></div>`;
+    return;
+  }
+  if (S.phase === 'end'){
+    const R = S.res;
+    st.innerHTML = `<div class="card ending"><h2 style="color:${R.lose ? 'var(--red)' : 'var(--ink)'}">結局・${esc(R.title)}</h2>
+      <div class="text">${esc(R.text)}</div>
+      <h3>平定勢力</h3><div class="muted">${Object.keys(FAC).filter(done).map(id => FAC[id].name + (S.f[id].how === 'peace' ? '（歸順）' : '（武力）')).join('、') || '無'}</div>
+      <h3>人物終章</h3><div class="text" style="font-size:15px">${R.epi.map(esc).join('\n')}</div>
+      <div class="choices"><button class="choice" data-act="restart">再來一局</button></div></div>`;
+  }
+}
+function renderSide(){
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
+  const sd = $('#side');
+  if (!S){ sd.innerHTML = ''; return; }
+  if (TAB === 'fac'){
+    sd.innerHTML = `<div class="muted">已平定 ${doneCount()} / ${Object.keys(FAC).length}</div>` + Object.keys(FAC).map(id => { const F = S.f[id];
+      const st = F.done ? `<span class="tagd">${F.how === 'peace' ? '歸順' : '平定'}</span>` : available(id) ? '' : `<span class="tagd f">未接壤</span>`;
+      return `<div class="row"><div class="t"><b>${FAC[id].name}</b><span class="muted">${FAC[id].place} ${st}</span></div>
+        ${F.done ? '' : `<div class="d">實力 ${F.str}　歸心 ${F.xin}</div><div class="mini"><i style="width:${F.xin}%;background:var(--good)"></i></div>`}</div>`; }).join('');
+  } else if (TAB === 'chr'){
+    const list = Object.keys(CHR).filter(met);
+    sd.innerHTML = list.map(id => `<div class="row"><div class="t"><b>${CHR[id].name}${CHR[id].fic ? '<span class="fic">虛構</span>' : ''}</b><span class="muted">信任 ${tr(id)}</span></div>
+      <div class="mini"><i style="width:${tr(id)}%;background:var(--red)"></i></div><div class="d">${CHR[id].desc}</div></div>`).join('')
+      + `<div class="muted" style="margin-top:8px">還有 ${Object.keys(CHR).length - list.length} 位人物尚未登場。</div>`;
+  } else {
+    sd.innerHTML = `<div class="log">${S.log.map(l => `<div>${esc(l)}</div>`).join('') || '尚無紀事'}</div>`;
+  }
+}
+
+/* ============ 操作 ============ */
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]'); if (tab){ TAB = tab.dataset.tab; renderSide(); return; }
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act, k = b.dataset.k;
+  switch (a){
+    case 'start': newGame(); addLog('曹操於兗州起事。'); startTurn(); break;
+    case 'restart': S = null; render(); break;
+    case 'pol': choosePolicy(k); break;
+    case 'war': choosePolicy('war', k); break;
+    case 'envoy': choosePolicy('envoy', k); break;
+    case 'toevent': toEvent(); break;
+    case 'ev': chooseEvent(+b.dataset.i); break;
+    case 'next': nextTurn(); break;
+    case 'save':
+      if (!S) return;
+      try { localStorage.setItem('xudu-save', JSON.stringify(S)); addLog('已存檔。'); renderSide(); } catch(err){ alert('此瀏覽器不允許本機存檔。'); }
+      break;
+    case 'load':
+      try { const d = localStorage.getItem('xudu-save'); if (d){ S = JSON.parse(d); render(); } else alert('沒有存檔。'); } catch(err){ alert('讀檔失敗。'); }
+      break;
+  }
+});
+render();
+</script>
+</body>
+</html>
