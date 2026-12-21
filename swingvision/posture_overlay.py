@@ -18,7 +18,8 @@ KIND_ZH = {'serve': '發球', 'smash': '扣殺'}
 
 
 class Posture:
-    def __init__(self, poses, forms, fonts):
+    def __init__(self, poses, forms, fonts, compare=None):
+        self.compare = [m for m in (compare or []) if m['kind'] == 'serve']   # previous session's serves
         self.P = {int(k): v for k, v in (poses or {}).items()}
         self.forms = forms or []
         self.font = fonts            # callable (kind, size) -> ImageFont; kind in {'cjk','lat','latr'}
@@ -205,6 +206,8 @@ class Posture:
         d.text((560, 580), '平均', font=self.font('cjk', 22), fill=(150, 160, 170, int(255 * tt2)), anchor='ra')
         d.text((720, 580), '建議範圍', font=self.font('cjk', 22), fill=(150, 160, 170, int(255 * tt2)), anchor='ra')
         d.text((880, 580), '達標', font=self.font('cjk', 22), fill=(150, 160, 170, int(255 * tt2)), anchor='ra')
+        if self.compare:
+            d.text((1040, 580), '上一球', font=self.font('cjk', 22), fill=(150, 160, 170, int(255 * tt2)), anchor='ra')
         for i, k in enumerate(keys):
             vals = [m[k] for m in group if k in m]
             good = sum(1 for m in group if k in m and m['grades'][k][0] == 'good')
@@ -218,24 +221,44 @@ class Posture:
             rng = f'{lo}–{hi if hi < 180 else 180}'
             d.text((720, y + 2), rng, font=self.font('latr', 20), fill=(150, 160, 170, int(255 * tt2)), anchor='ra')
             d.text((880, y), f'{good}/{len(vals)}', font=self.font('lat', 24), fill=c + (int(255 * tt2),), anchor='ra')
+            pv = [m[k] for m in self.compare if k in m]
+            if pv:
+                p = sum(pv) / len(pv)
+                off = lambda v: 0 if lo <= v <= hi else min(abs(v - lo), abs(v - hi))
+                pc = GOOD if off(p) == 0 else WARN
+                d.text((1040, y), (f'{p:.2f}' if unit in ('m', 's') else f'{p:.0f}') + f' {unit}', font=self.font('lat', 22),
+                       fill=pc + (int(200 * tt2),), anchor='ra')
+                tag = '進步' if off(avg) < off(p) - 1e-6 else ('退步' if off(avg) > off(p) + 1e-6 else '')
+                if tag:
+                    tc = GOOD if tag == '進步' else (255, 90, 90)
+                    d.rounded_rectangle((1052, y + 2, 1112, y + 30), 8, fill=tc + (int(230 * tt2),))
+                    d.text((1082, y + 16), tag, font=self.font('cjk', 17), fill=(15, 15, 15, int(255 * tt2)), anchor='mm')
         # right column: consistency + coaching tips
         tt3 = ease((t - 0.55) * 2)
-        x = 1180
+        x = 1180 if not self.compare else 1200
         d.text((x, 200), '穩定度', font=self.font('cjk', 30), fill=WHITE + (int(255 * tt3),))
         y = 250
         stats = []
+        mixed = len(group) < 2 and bool(self.compare)
+        if mixed:          # one serve here: measure consistency together with the earlier session
+            group = group + self.compare
+            serves = serves + self.compare
         if len(group) >= 2:
             ch = [m['contact'] for m in group]
             stats.append(('擊球點高度差異', f'±{np.std(ch) * 100:.0f} cm'))
             if serves:
-                tl = [m['toss_lateral_cm'] for m in serves]
-                stats.append(('拋球左右偏差', f'±{np.std(tl):.0f} cm'))
+                if not mixed:   # lateral offset depends on camera angle: only within one clip
+                    tl = [m['toss_lateral_cm'] for m in serves]
+                    stats.append(('拋球左右偏差', f'±{np.std(tl):.0f} cm'))
+                stats.append(('拋球高度差異', f'±{np.std([m["toss"] for m in serves]):.0f} cm'))
                 stats.append(('拋球節奏差異', f'±{np.std([m["rhythm"] for m in serves]):.2f} s'))
             sp = [m['speed'] for m in group if m.get('speed')]
             if len(sp) >= 2:
                 stats.append(('球速範圍', f'{min(sp)}–{max(sp)} km/h'))
         else:
             stats.append(('樣本數', '1 球（需 2 球以上才能算穩定度）'))
+        if mixed:
+            stats.insert(0, ('樣本', f'本段＋上一段，共 {len(group)} 球'))
         for name, v in stats:
             d.text((x, y), name, font=self.font('cjk', 22), fill=(170, 180, 190, int(255 * tt3)))
             d.text((x + 640, y), v, font=self.font('cjk', 24), fill=ACCENT + (int(255 * tt3),), anchor='ra')

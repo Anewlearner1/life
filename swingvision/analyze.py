@@ -90,8 +90,22 @@ def main(cands_path, dets_path, out_path):
         return np.median([p[3] for p in t]) < 20 and all(
             near[f] and near[f][0] < x < near[f][2] and near[f][1] < y < near[f][3] for f, x, y, _ in t)
 
+    def dribble(t):
+        # pre-serve ball bouncing: stays in front of the player, never above the head, touches the ground
+        touched = False
+        for f, x, y, _ in t:
+            b = near[f]
+            if b is None:
+                return False
+            h = b[3] - b[1]
+            if not (b[0] - 0.3 * h < x < b[2] + 0.3 * h and y > b[1] + 0.1 * h):
+                return False
+            touched |= y > b[3] - 0.1 * h
+        return touched
+
     tracks = [t for t in link_tracks(cands)
-              if math.hypot(t[-1][1] - t[0][1], t[-1][2] - t[0][2]) > 25 and not leg_zone(t) and not in_hand(t)]
+              if math.hypot(t[-1][1] - t[0][1], t[-1][2] - t[0][2]) > 25 and not leg_zone(t) and not in_hand(t)
+              and not dribble(t)]
     tracks.sort(key=lambda t: t[0][0])
 
     # per-frame ball position (tracked frames + linear fill inside tracks)
@@ -187,6 +201,9 @@ def main(cands_path, dets_path, out_path):
             Z = math.sqrt(Zg * Zs)
             d = min(max(Z_NET - Z, 1.0), HALF + 1)
             e['court'] = [(e['x'] - CX) * Z / F, d]
+            if abs(e['court'][0]) > 8:          # a ball on the neighbouring court
+                e['type'] = 'ignored'
+                continue
             e['in'] = abs(e['court'][0]) <= 4.115 and d <= HALF
 
     # rallies: opponent shot precedes every non-serve hit of ours (the incoming ball)

@@ -341,7 +341,9 @@ def replay_banner(d, text='精彩重播  REPLAY  0.3x'):
     d.text((W / 2, 995), text, font=font(FONT_CJK, 30), fill=WHITE, anchor='mm')
 
 
-POSTURE = Posture(POSES, FORMS, lambda k, sz: font({'cjk': FONT_CJK, 'lat': FONT_LAT, 'latr': FONT_LAT_R}[k], sz))
+_cmp = __import__('os').environ.get('COMPARE')          # form.json of an earlier session to compare against
+POSTURE = Posture(POSES, FORMS, lambda k, sz: font({'cjk': FONT_CJK, 'lat': FONT_LAT, 'latr': FONT_LAT_R}[k], sz),
+                  json.load(open(_cmp))['serves'] if _cmp else None)
 
 
 def read_frame_pil(f):
