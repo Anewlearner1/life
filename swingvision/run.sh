@@ -11,5 +11,7 @@ ffmpeg -v error -i "$IN" -vf "transpose=1" "$WORK/frames/all_%04d.png"
 (cd "$WORK" && python3 "$HERE/detect.py" frames dets.json)
 python3 "$HERE/ball_candidates.py" "$WORK/frames" "$WORK/cands.json"
 python3 "$HERE/analyze.py" "$WORK/cands.json" "$WORK/dets.json" "$WORK/analysis.json"
-python3 "$HERE/render.py" "$WORK/frames" "$WORK/analysis.json" "$IN" "$OUT"
+(cd "$WORK" && python3 "$HERE/pose.py" frames analysis.json pose.json)
+python3 "$HERE/serve_form.py" "$WORK/analysis.json" "$WORK/pose.json" "$WORK/form.json"
+python3 "$HERE/render.py" "$WORK/frames" "$WORK/analysis.json" "$IN" "$OUT" "$WORK/pose.json" "$WORK/form.json"
 echo "analysis json: $WORK/analysis.json"

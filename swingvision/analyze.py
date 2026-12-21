@@ -134,21 +134,26 @@ def main(cands_path, dets_path, out_path):
             continue
         f = e['frame']
         t = tracks[e['track']]
-        box = near[t[0][0]] if e['frame'] - t[0][0] > 15 else near[f]   # serve: feet before the jump
-        px, Zp = ground((box[0] + box[2]) / 2, box[3])
         box = near[f]
+        overhead = e['y'] < box[1] - 0.05 * (box[3] - box[1])   # ball clearly above the head
+        foot = near[max(0, f - 20)] if overhead else box          # feet before any jump
+        px, Zp = ground((foot[0] + foot[2]) / 2, foot[3])
         before = [p for p in t if p[0] < e['split']]
         after = [p for p in t if p[0] >= e['split']]
         xs = [p[1] for p in before]
-        is_serve = len(before) >= 15 and max(xs) - min(xs) < 40 and e['y'] < box[1] + 0.1 * (box[3] - box[1])
         dist_net = Z_NET - Zp
+        # a serve is tossed by the player himself from behind the baseline area;
+        # an overhead hit closer to the net (ball fed / lobbed by someone else) is a smash
+        is_serve = overhead and dist_net > 8.0 and len(before) >= 15 and max(xs) - min(xs) < 60
         if is_serve:
             kind = 'serve'
+        elif overhead and dist_net <= 8.0:
+            kind = 'smash'
         elif dist_net < 5.0:
             kind = 'volley'
         else:
             kind = 'forehand' if e['x'] > (box[0] + box[2]) / 2 else 'backhand'
-        fb = near[t[0][0]] if is_serve else box
+        fb = near[t[0][0]] if is_serve else foot
         e.update(kind=kind, speed=shot_speed(after, Zp), player_court=court_xy((fb[0] + fb[2]) / 2, fb[3]))
         if is_serve:
             e['toss_start'] = before[0][0]

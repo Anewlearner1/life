@@ -1,12 +1,13 @@
 """Pass 5: draw the SwingVision-style overlay and encode the final MP4.
 
-Usage: python render.py <frames_dir> <analysis.json> <source_video> <out.mp4>
+Usage: python render.py <frames_dir> <analysis.json> <source_video> <out.mp4> [pose.json form.json]
 """
 import json, math, subprocess, sys, glob
 import numpy as np
 import cv2
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from analyze import court_xy
+from posture_overlay import Posture
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 frames_dir, ana_path, src, out = sys.argv[1:5]
@@ -16,6 +17,8 @@ ball, near, far = A['ball'], A['near'], A['far']
 events, rallies = A['events'], A['rallies']
 files = sorted(glob.glob(f'{frames_dir}/all_*.png'))[:N]
 W, H = 1920, 1080
+POSES = json.load(open(sys.argv[5])) if len(sys.argv) > 5 else {}
+FORMS = json.load(open(sys.argv[6]))['serves'] if len(sys.argv) > 6 else []
 
 FONT_LAT = '/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf'
 FONT_LAT_R = '/usr/share/fonts/opentype/inter/Inter-Medium.otf'
@@ -37,7 +40,8 @@ RED = (255, 77, 77)
 BLUE = (80, 170, 255)
 
 KIND = {'forehand': ('正手', 'FOREHAND'), 'backhand': ('反手', 'BACKHAND'),
-        'volley': ('截擊', 'VOLLEY'), 'serve': ('發球', 'SERVE')}
+        'volley': ('截擊', 'VOLLEY'), 'serve': ('發球', 'SERVE'),
+        'smash': ('扣殺', 'SMASH')}
 
 hits = [e for e in events if e['type'] == 'hit']
 bounces = [e for e in events if e['type'] == 'bounce']
@@ -249,14 +253,17 @@ def draw_events(d, f):
             d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=WHITE + (int(255 * (1 - age / 14)),), width=4)
 
 
-def overlay(img, f, extra=None):
+def overlay(img, f, extra=None, big=False):
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     draw_ball(layer, f)
     d = ImageDraw.Draw(layer)
     draw_events(d, f)
     draw_players(d, f)
+    POSTURE.draw(d, f, big=big)
     draw_hud(d, f)
     draw_shot_card(d, f)
+    POSTURE.draw_phase_strip(d, f, W)
+    POSTURE.draw_form_card(d, f, ease)
     draw_minimap(d, f)
     if extra:
         extra(d)
@@ -296,7 +303,7 @@ def summary(base_img, t):
         tw = d.textlength(v, font=font(FONT_LAT, 78))
         d.text((x + 34 + tw, y + 140), unit, font=font(FONT_CJK if unit == '拍' else FONT_LAT, 26), fill=WHITE + (int(255 * tt),))
     # shot breakdown bars
-    kinds = ['forehand', 'backhand', 'volley', 'serve']
+    kinds = [k for k in KIND if any(e['kind'] == k for e in me)] or ['forehand']
     tt = ease((t - 0.4) * 2)
     d.text((120, 520), '擊球類型', font=font(FONT_CJK, 30), fill=WHITE + (int(255 * tt),))
     for i, k in enumerate(kinds):
@@ -329,9 +336,61 @@ def summary(base_img, t):
     return img.convert('RGB')
 
 
-def replay_banner(d):
-    rrect(d, (W / 2 - 190, 960, W / 2 + 190, 1030), 20, (255, 60, 60, 230))
-    d.text((W / 2, 995), '精彩重播  REPLAY  0.3x', font=font(FONT_CJK, 30), fill=WHITE, anchor='mm')
+def replay_banner(d, text='精彩重播  REPLAY  0.3x'):
+    rrect(d, (W / 2 - 220, 960, W / 2 + 220, 1030), 20, (255, 60, 60, 230))
+    d.text((W / 2, 995), text, font=font(FONT_CJK, 30), fill=WHITE, anchor='mm')
+
+
+POSTURE = Posture(POSES, FORMS, lambda k, sz: font({'cjk': FONT_CJK, 'lat': FONT_LAT, 'latr': FONT_LAT_R}[k], sz))
+
+
+def read_frame_pil(f):
+    return Image.fromarray(cv2.cvtColor(cv2.imread(files[max(0, min(N - 1, f))]), cv2.COLOR_BGR2RGB))
+
+
+def posture_replay(write):
+    """0.5x replay of the best-scored serve/smash with skeleton; freezes on trophy & contact."""
+    if not FORMS:
+        return
+    serves = [m for m in FORMS if m['kind'] == 'serve'] or FORMS
+    m = max(serves, key=lambda m: (m['score'], m.get('speed') or 0))
+    zh = '發球' if m['kind'] == 'serve' else '扣殺'
+    banner = lambda d: replay_banner(d, f'{zh}姿勢重播  0.5x')
+    freeze = {m.get('trophy_frame'): ('獎盃姿勢', f"膝蓋 {m.get('knee', '-')}°  ·  蓄力最低點"),
+              m['contact_frame']: ('擊球點', f"手肘 {m.get('elbow', '-')}°  ·  高度 {m['contact']:.2f} m")}
+    a, b = max(0, m['release_frame'] - 8), min(N, m['contact_frame'] + 16)
+    # fixed zoom window around the player (+ ball apex) for the whole replay, 16:9
+    boxes = [near[f] for f in range(a, b) if near[f]]
+    x0 = min(bb[0] for bb in boxes); x1 = max(bb[2] for bb in boxes)
+    y0 = min(bb[1] for bb in boxes); y1 = max(bb[3] for bb in boxes)
+    ch = max((y1 - y0) * 1.75, 300); cw = ch * W / H          # player fills ~55 % of the height
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2 - (y1 - y0) * 0.15  # leave room above for racket / contact
+    zx0 = min(max(cx - cw / 2, 0), W - cw); zy0 = min(max(cy - ch / 2, 0), H - ch)
+    sc = W / cw
+    tf = lambda x, y: ((x - zx0) * sc, (y - zy0) * sc)
+
+    def zoomed(f, label=None):
+        img = read_frame_pil(f).crop((int(zx0), int(zy0), int(zx0 + cw), int(zy0 + ch))).resize((W, H), Image.LANCZOS)
+        layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        POSTURE.draw(d, f, big=True, tf=tf)
+        if ball[f]:
+            bx, by = tf(*ball[f])
+            d.ellipse((bx - 16, by - 16, bx + 16, by + 16), outline=ACCENT + (255,), width=4)
+        POSTURE.draw_phase_strip(d, f, W)
+        banner(d)
+        if label:
+            POSTURE.freeze_label(d, W, H, *label)
+        img = img.convert('RGBA'); img.alpha_composite(layer)
+        return img.convert('RGB').tobytes()
+
+    for f in range(a, b):
+        fr = zoomed(f)
+        write(fr); write(fr)
+        if f in freeze:
+            fz = zoomed(f, freeze[f])
+            for _ in range(int(FPS * 1.4)):
+                write(fz)
 
 
 # ---------------------------------------------------------------- encode
@@ -339,6 +398,16 @@ if __import__('os').environ.get('PREVIEW'):
     for f in map(int, __import__('os').environ['PREVIEW'].split(',')):
         overlay(cv2.imread(files[f]), f).save(f'{out}_{f}.jpg', quality=85)
     summary(overlay(cv2.imread(files[N - 1]), N - 1), 2.0).save(f'{out}_summary.jpg', quality=85)
+    if FORMS and __import__('os').environ.get('ZOOM'):
+        class _W:
+            n = 0
+            def __call__(self, b):
+                self.n += 1
+                if self.n in (20, 40, 75, 120):
+                    Image.frombytes('RGB', (W, H), b).save(f'{out}_zoom{self.n}.jpg', quality=85)
+        posture_replay(_W())
+    if FORMS:
+        POSTURE.report(overlay(cv2.imread(files[N - 1]), N - 1), 2.0, ease, W, H, read_frame_pil).save(f'{out}_report.jpg', quality=85)
     sys.exit()
 proc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
                          '-r', f'{FPS}', '-i', '-', '-i', src, '-map', '0:v', '-map', '1:a:0',
@@ -368,9 +437,14 @@ if best:
             proc.stdin.write(fr.tobytes())
         prev = cur
 
-# summary card (4 s)
+posture_replay(proc.stdin.write)
+
+# summary card (4.5 s) + posture report (6 s)
 for k in range(int(FPS * 4.5)):
     proc.stdin.write(summary(last, k / FPS / 1.2).tobytes())
+if FORMS:
+    for k in range(int(FPS * 6)):
+        proc.stdin.write(POSTURE.report(last, k / FPS / 1.2, ease, W, H, read_frame_pil).tobytes())
 proc.stdin.close()
 proc.wait()
 print('done', out)
