@@ -66,11 +66,17 @@ def kinks(t, min_angle=40):
     ev = []
     for i in range(2, len(t) - 2):
         a, b, c = np.array(t[i - 2][1:3]), np.array(t[i][1:3]), np.array(t[i + 2][1:3])
-        v1, v2 = b - a, c - b
-        if np.linalg.norm(v1) < 4 or np.linalg.norm(v2) < 4:
+        v1 = (b - a) / (t[i][0] - t[i - 2][0])          # px / frame (tracks can skip frames)
+        v2 = (c - b) / (t[i + 2][0] - t[i][0])
+        n1, n2 = np.linalg.norm(v1), np.linalg.norm(v2)
+        if n1 < 4 or n2 < 4:                 # ball held in hand / near apex: ignore jitter
             continue
-        ang = math.degrees(math.acos(np.clip(v1 @ v2 / np.linalg.norm(v1) / np.linalg.norm(v2), -1, 1)))
-        if ang > min_angle:
+        if v1[1] < 0 and v2[1] < 0 and n2 > n1:   # still rising but faster: hand releasing a toss, not a hit
+            continue
+        ang = math.degrees(math.acos(np.clip(v1 @ v2 / n1 / n2, -1, 1)))
+        ratio = max(n1, n2) / min(n1, n2)
+        # a racket hit either turns the ball sharply or (serve) bends it less but adds a lot of speed
+        if ang > min_angle or (ang > 20 and ratio > 1.7):
             ev.append((t[i][0], ang, t[i][1], t[i][2], float(v1[1]), float(v2[1])))
     # keep the strongest kink inside each cluster
     out = []

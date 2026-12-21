@@ -409,8 +409,12 @@ if __import__('os').environ.get('PREVIEW'):
     if FORMS:
         POSTURE.report(overlay(cv2.imread(files[N - 1]), N - 1), 2.0, ease, W, H, read_frame_pil).save(f'{out}_report.jpg', quality=85)
     sys.exit()
+# first AAC audio track of the source (iPhone clips also carry an undecodable spatial-audio track)
+_aud = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index,codec_name',
+                       '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.split()
+_aac = [l.split(',')[0] for l in _aud if l.endswith(',aac')]
 proc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
-                         '-r', f'{FPS}', '-i', '-', '-i', src, '-map', '0:v', '-map', '1:a:0',
+                         '-r', f'{FPS}', '-i', '-', '-i', src, '-map', '0:v', '-map', f'1:{_aac[0]}' if _aac else '1:a:0',
                          '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p',
                          '-c:a', 'aac', '-b:a', '160k', '-af', 'apad', '-shortest',
                          '-movflags', '+faststart', out], stdin=subprocess.PIPE)

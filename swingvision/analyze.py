@@ -75,10 +75,24 @@ def main(cands_path, dets_path, out_path):
     cands = json.load(open(cands_path))
     dets = json.load(open(dets_path))
     n = len(cands)
-    tracks = [t for t in link_tracks(cands)
-              if math.hypot(t[-1][1] - t[0][1], t[-1][2] - t[0][2]) > 25]
-    tracks.sort(key=lambda t: t[0][0])
     near, far = players(dets, n)
+
+    def leg_zone(t):
+        # every point inside the lower half of the player's box -> shoes / legs, not the ball
+        for f, x, y, _ in t:
+            b = near[f]
+            if b is None or not (b[0] - 20 < x < b[2] + 20 and (b[1] + b[3]) / 2 < y < b[3] + 15):
+                return False
+        return True
+
+    def in_hand(t):
+        # short, tiny blobs that never leave the player's box: wristband / hand / racket glints
+        return np.median([p[3] for p in t]) < 20 and all(
+            near[f] and near[f][0] < x < near[f][2] and near[f][1] < y < near[f][3] for f, x, y, _ in t)
+
+    tracks = [t for t in link_tracks(cands)
+              if math.hypot(t[-1][1] - t[0][1], t[-1][2] - t[0][2]) > 25 and not leg_zone(t) and not in_hand(t)]
+    tracks.sort(key=lambda t: t[0][0])
 
     # per-frame ball position (tracked frames + linear fill inside tracks)
     ball = [None] * n
@@ -140,7 +154,7 @@ def main(cands_path, dets_path, out_path):
         px, Zp = ground((foot[0] + foot[2]) / 2, foot[3])
         before = [p for p in t if p[0] < e['split']]
         after = [p for p in t if p[0] >= e['split']]
-        xs = [p[1] for p in before]
+        xs = [p[1] for p in before[-20:]]
         dist_net = Z_NET - Zp
         # a serve is tossed by the player himself from behind the baseline area;
         # an overhead hit closer to the net (ball fed / lobbed by someone else) is a smash
@@ -156,7 +170,12 @@ def main(cands_path, dets_path, out_path):
         fb = near[t[0][0]] if is_serve else foot
         e.update(kind=kind, speed=shot_speed(after, Zp), player_court=court_xy((fb[0] + fb[2]) / 2, fb[3]))
         if is_serve:
-            e['toss_start'] = before[0][0]
+            # toss release = walk back from the apex while the ball keeps rising (stop at the hand)
+            ap = min(range(len(before)), key=lambda i: before[i][2])
+            i = ap
+            while i > 0 and (before[i - 1][2] - before[i][2] > 2 or before[i][2] - before[ap][2] < 60):
+                i -= 1
+            e['toss_start'] = before[i][0]
         shots.append(e)
 
     # bounces -> court position (blend ground-plane & ball-size depth; clamp to near half)

@@ -17,8 +17,8 @@ SPEC = {
     'contact':  ('擊球點高度', 'm', (2.3, 3.2), '擊球點偏低，試著在最高點、手臂伸直時擊球', ''),
     'toss':     ('拋球高出擊球點', 'cm', (10, 70), '拋球太低，揮拍會趕', '拋球太高，球落下太快不好抓時機'),
     'tossarm':  ('拋球手臂伸直', '°', (150, 181), '拋球手臂彎曲，拋球容易不穩', ''),
-    'tilt':     ('擊球時軀幹傾斜', '°', (0, 30), '', '身體倒太多，容易失去平衡'),
-    'jump':     ('起跳高度', 'cm', (5, 60), '幾乎沒有離地，可以加強腿部蹬地', ''),
+    'tilt':     ('擊球時身體前傾', '°', (0, 35), '', '身體倒太多，容易失去平衡、球往下掛網'),
+    'jump':     ('起跳高度', 'cm', (5, 60), '幾乎沒有離地，可以加強腿部蹬地', '跳太高，注意落地平衡'),
     'rhythm':   ('拋球到擊球時間', 's', (0.9, 1.8), '節奏太趕', '拋球後等太久'),
 }
 
@@ -91,9 +91,11 @@ def analyse_serve(e, A, poses, cands):
     if arms:
         m['tossarm'] = round(max(arms))
     shm = np.mean([pc[LSH][:2], pc[RSH][:2]], axis=0)
-    hpm = np.mean([pc[LHIP][:2], pc[RHIP][:2]], axis=0)
-    m['tilt'] = round(abs(math.degrees(math.atan2(shm[0] - hpm[0], hpm[1] - shm[1]))))
-    lift = [ank_y - min(poses[str(g)][LAN][1], poses[str(g)][RAN][1]) for g in range(C - 3, C + 8) if str(g) in poses]
+    # whole-body line ankles -> shoulders (more robust than the short, foreshortened torso)
+    anm = np.mean([pc[LAN][:2], pc[RAN][:2]], axis=0)
+    m['tilt'] = round(abs(math.degrees(math.atan2(shm[0] - anm[0], anm[1] - shm[1]))))
+    # both feet must be off the ground -> use the LOWER ankle (ignores the back-leg kick after landing)
+    lift = [ank_y - max(poses[str(g)][LAN][1], poses[str(g)][RAN][1]) for g in range(C - 3, C + 3) if str(g) in poses]
     m['jump'] = max(0, round(max(lift) * mpp * 100)) if lift else 0
     m['rhythm'] = round((C - R) / FPS, 2)
     feet_x = (pr[LAN][0] + pr[RAN][0]) / 2

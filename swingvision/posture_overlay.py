@@ -213,7 +213,7 @@ class Posture:
             c = GOOD if good == len(vals) else WARN
             avg = sum(vals) / len(vals)
             d.text((100, y), name, font=self.font('cjk', 24), fill=WHITE + (int(255 * tt2),))
-            d.text((560, y), (f'{avg:.2f}' if unit == 'm' else f'{avg:.0f}') + f' {unit}', font=self.font('lat', 24),
+            d.text((560, y), (f'{avg:.2f}' if unit in ('m', 's') else f'{avg:.0f}') + f' {unit}', font=self.font('lat', 24),
                    fill=c + (int(255 * tt2),), anchor='ra')
             rng = f'{lo}–{hi if hi < 180 else 180}'
             d.text((720, y + 2), rng, font=self.font('latr', 20), fill=(150, 160, 170, int(255 * tt2)), anchor='ra')
