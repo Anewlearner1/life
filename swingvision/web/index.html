@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>發球動作分析</title>
+<meta name="claude:search" content="網球發球動作分析工具。選一段手機影片，網頁會自動找出每一顆發球，畫出骨架與球路，量膝蓋、手肘、擊球點、拋球高度等八項數字，並把兩球對齊擊球瞬間並排慢放。影片只在自己的裝置上處理。藍色球場配網球黃。Tennis serve video analyzer, swing motion analysis, pose replay.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="court">
+  <div class="wrap top">
+    <h1>發球動作分析</h1>
+    <button id="open" class="main">分析我的影片</button>
+  </div>
+</header>
+
+<main>
+<section class="court hero" aria-label="發球回放">
+  <div class="wrap play">
+    <div class="stagebox">
+      <div class="chips" id="chips" role="group" aria-label="選擇發球"></div>
+      <div id="stage" tabindex="0" role="group" aria-label="回放畫面。左右鍵逐格，空白鍵播放">
+        <figure><canvas id="cA" role="img" aria-label="發球畫面與骨架"></canvas><figcaption id="nA"></figcaption></figure>
+        <figure id="fB" hidden><canvas id="cB" role="img" aria-label="對照的發球"></canvas><figcaption id="nB"></figcaption></figure>
+        <p id="hint" hidden></p>
+      </div>
+      <div class="time">
+        <input type="range" id="scrub" min="0" max="100" value="0" aria-label="時間">
+        <div class="phases" id="phases"></div>
+      </div>
+      <div class="ctl">
+        <button id="prev" aria-label="上一格"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7z"/></svg></button>
+        <button id="play" class="big" aria-label="播放"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+        <button id="next" aria-label="下一格"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z"/></svg></button>
+        <div class="seg" id="speed" role="group" aria-label="播放速度"><button data-v=".15">極慢</button><button data-v=".4" aria-pressed="true">慢</button><button data-v="1">原速</button></div>
+        <div class="seg tog"><button id="tB" aria-pressed="true">骨架</button><button id="tP" aria-pressed="true">球路</button><button id="tC" aria-pressed="false">兩球並排</button></div>
+      </div>
+      <p class="tip">在畫面上左右滑，也能一格一格看。</p>
+    </div>
+    <div class="side">
+      <div id="focus"></div>
+      <p id="sum"></p>
+      <div id="rows"></div>
+    </div>
+  </div>
+</section>
+
+<section class="paper">
+  <div class="wrap two">
+    <div>
+      <h2>抓錯了，自己改</h2>
+      <p>電腦偶爾會把擊球抓早或抓晚一格。先把畫面停在對的那一格，再按下面的按鈕，數字會馬上重算。</p>
+      <div class="btns" id="fix">
+        <button data-k="start">這格開始拋球</button><button data-k="trophy">這格是獎盃姿勢</button><button data-k="apex">這格球最高</button><button data-k="contact">這格擊球</button>
+        <button id="tapball">在畫面上點出球</button><button id="undo" disabled>還原</button>
+      </div>
+      <p id="fixmsg" class="note" role="status"></p>
+      <label class="line" for="height">球員身高 <span><input id="height" type="number" inputmode="numeric" min="100" max="220" value="175"> 公分</span></label>
+      <p class="note">高度都是用身高換算的，身高填錯，公分數就會跟著錯。</p>
+    </div>
+    <div>
+      <h2>把結果帶走</h2>
+      <p id="textout" class="out"></p>
+      <div class="btns"><button id="copy">複製文字</button><button id="save" hidden>存成圖片</button></div>
+      <p id="outmsg" class="note" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<section class="court2" id="speedsec">
+  <div class="wrap">
+    <h2>離 200 公里還有多遠</h2>
+    <div id="bars"></div>
+    <div class="two">
+      <p id="speednote"></p>
+      <div><button id="measure" class="main">量這一球的球速</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="paper">
+  <div class="wrap">
+    <h2>這樣拍，抓得最準</h2>
+    <svg id="howto" viewBox="0 0 900 300" role="img" aria-label="手機放在底線後方約六公尺，腰部高度，畫面上方留一個人高的空間"></svg>
+    <ul class="tips">
+      <li><b>頭上要留空。</b>球會拋到三公尺以上，球員大約占畫面高度的三分之一就好。</li>
+      <li><b>手機固定不動。</b>靠在圍網或腳架上，不要一邊拍一邊跟著移動。</li>
+      <li><b>拍到球落地。</b>擊球後多拍一秒，才能量球速。</li>
+      <li><b>用 60 fps。</b>手比較不會糊，手肘角度會準一點。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="paper last">
+  <div class="wrap faq">
+    <h2>遇到問題的時候</h2>
+    <details><summary>影片打不開，或畫面全黑</summary><p>iPhone 預設拍的是 HEVC 格式，有些電腦的 Chrome 或 Firefox 播不出來。用 iPhone 或 Mac 的 Safari 打開這一頁通常就可以。以後想避免，到 iPhone「設定 → 相機 → 格式」選「最相容」。</p></details>
+    <details><summary>影片很大，要等很久嗎？</summary><p>檔案大小沒有限制，因為影片不會上傳。時間花在分析：先把範圍拉到有發球的那一段，會快很多。第一次使用要下載約 21 MB 的分析模型，建議連 Wi-Fi。</p></details>
+    <details><summary>影片會不會被別人看到？</summary><p>不會傳出去。讀影片、找骨架、算數字都在你的手機或電腦上做，關掉這一頁就沒了。想留下來，請用上面的「複製文字」或「存成圖片」。</p></details>
+    <details><summary>場上有好幾個人</summary><p>選好影片後，在畫面上點一下要分析的人。點不到就用手指在他身上拉一個框。</p></details>
+    <details><summary>說找不到發球</summary><p>網頁是靠「一隻手舉過頭停一下」來認出拋球。人太小、被擋住，或影片是慢動作卻沒選慢動作，都可能漏掉。這時可以自己拉到擊球那一格，按「就是這一格擊球」。</p></details>
+    <details><summary>這些數字有多準？</summary><p>角度是從平面畫面量的，誤差大約 10 度；從正後方拍，手肘和膝蓋會看起來比實際直。高度靠身高換算，球員往前跳會有幾公分到十幾公分的差。參考範圍是一般教學的經驗值，不是醫學或職業標準。拿同一個角度拍的影片前後比較，最有用。手肘或肩膀會痛，先停下來找專業的人看。</p></details>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dhead"><h2 id="dt">分析我的影片</h2><button id="dclose" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
+  <div id="s1">
+    <label class="drop" id="drop" for="file"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#dcf04a"/><path d="M10 9.500a26 26 0 0 1 0 37M46 9.500a26 26 0 0 0 0 37" fill="none" stroke="#fff" stroke-width="3"/><path d="M28 40V18M19 26l9-9 9 9" fill="none" stroke="#12294c" stroke-width="4"/></svg><b>選一段發球影片</b><span>點這裡挑選，或把檔案拖進來。影片留在你的裝置上，不會上傳。</span><input id="file" type="file" accept="video/*,.mov,.mp4,.m4v,.webm"></label>
+    <p class="err" id="e1" role="alert" hidden></p>
+  </div>
+  <div id="s2" hidden>
+    <div class="prep">
+      <div class="pv"><canvas id="pv"></canvas><p id="pvmsg" role="status"></p></div>
+      <div class="set">
+        <p class="err" id="e2" role="alert" hidden></p>
+        <label for="t0">從 <output id="o0"></output></label><input type="range" id="t0" min="0" step="0.01">
+        <label for="t1">到 <output id="o1"></output></label><input type="range" id="t1" min="0" step="0.01">
+        <div class="btns"><button id="rot">轉正畫面</button><button id="repick">換一段影片</button></div>
+        <label class="line" for="h2">身高 <span><input id="h2" type="number" inputmode="numeric" min="100" max="220" value="175"> 公分</span></label>
+        <label class="line" for="hand">持拍手 <select id="hand"><option value="auto">自動判斷</option><option value="R">右手</option><option value="L">左手</option></select></label>
+        <label class="line" for="slow">影片速度 <select id="slow"><option value="1">一般</option><option value="2">慢 2 倍</option><option value="4">慢 4 倍</option><option value="8">慢 8 倍</option></select></label>
+        <p class="note">拍的時候用了「慢動作」，播放起來也是慢的，才需要改影片速度。</p>
+        <button id="go" class="main wide" disabled>開始分析</button>
+        <button id="manual" class="wide" hidden>就是這一格擊球</button>
+        <p class="note" id="est"></p>
+      </div>
+    </div>
+  </div>
+  <div id="s3" hidden>
+    <div class="prep"><div class="pv"><canvas id="lv"></canvas></div>
+      <div class="set"><p id="ptext" class="ptext" role="status"></p><progress id="bar" max="1" value="0"></progress><p id="pleft" class="note"></p>
+        <p class="note">分析時請停在這個畫面，切到別的 App 會暫停。</p><button id="cancel" class="wide">取消</button></div></div>
+  </div>
+  <div id="s4" hidden>
+    <div class="prep"><div class="pv"><canvas id="bv"></canvas></div>
+      <div class="set"><p>拉到球<b>第一次落地</b>的那一格。畫面從擊球開始。</p>
+        <input type="range" id="bt" min="0" step="1" value="0" aria-label="擊球後第幾格">
+        <div class="btns"><button id="bm">前一格</button><button id="bp">後一格</button></div>
+        <label class="line" for="dist">落地位置 <select id="dist"><option value="18">發球線附近</option><option value="16">發球區中間</option><option value="14">靠近網子</option></select></label>
+        <p class="ptext" id="bres" role="status"></p><p class="note" id="berr"></p>
+        <button id="bok" class="main wide">記下這個球速</button></div></div>
+  </div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
