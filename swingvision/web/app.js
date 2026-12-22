@@ -1,5 +1,6 @@
 import { SPEC, BONES, angle, grade, hipOf, heightOf, completeKeys, serveSpeed, bounceTime } from './core.js';
 import * as E from './engine.js';
+import { setup, example } from './coach.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const store = { get(k, d) { try { return localStorage.getItem('serve-' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('serve-' + k, v); } catch { } } };
@@ -43,6 +44,7 @@ function overlay(x, S, f, W, H, u, small) {
   const line = (a, col, w, dash = []) => { x.beginPath(); for (const q of a) x.lineTo(...q); x.strokeStyle = col; x.lineWidth = w * u; x.setLineDash(dash.map(d => d * u)); x.lineCap = x.lineJoin = 'round'; x.stroke(); x.setLineDash([]); };
   const dot = (q, r, col) => { x.beginPath(); x.arc(q[0], q[1], r * u, 0, 7); x.fillStyle = col; x.fill(); };
   const tag = (t, X, Y, hot) => {
+    if (x.canvas.plain) return;
     const s = (small ? 13 : 16) * u; x.font = `700 ${s}px "Barlow Semi Condensed","Noto Sans TC",sans-serif`; const w = x.measureText(t).width + 12 * u, h = s * 1.45;
     X = Math.max(4 * u, Math.min(W - w - 4 * u, X)); Y = Math.max(h / 2 + 4 * u, Math.min(H - h / 2 - 4 * u, Y));
     x.fillStyle = hot ? '#dcf04a' : '#0d2447e6'; x.beginPath(); x.roundRect ? x.roundRect(X, Y - h / 2, w, h, 5 * u) : x.rect(X, Y - h / 2, w, h); x.fill(); x.fillStyle = hot ? '#12294c' : '#fff'; x.textBaseline = 'middle'; x.fillText(t, X + 6 * u, Y + u);
@@ -183,7 +185,7 @@ let downloads = null;
 $('save').onclick = async () => {
   $('outmsg').textContent = '正在做圖片…';
   try {
-    const S = A(), c = document.createElement('canvas'); c.width = 1200; c.height = 1180; const x = c.getContext('2d'); x.fillStyle = '#1d5fbd'; x.fillRect(0, 0, 1200, 1180); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = '900 46px "Noto Sans TC",sans-serif'; x.fillText('發球動作分析　' + S.label, 40, 76);
+    const S = A(), c = document.createElement('canvas'); c.width = 1200; c.height = 1180; const x = c.getContext('2d'); x.fillStyle = '#1d5fbd'; x.fillRect(0, 0, 1200, 1180); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = '900 46px "Noto Sans TC",sans-serif'; x.fillText('下一球　' + S.label, 40, 76);
     const fs = [S.keys.start, S.keys.trophy, S.keys.contact, clampF(S, S.keys.contact + 8)], nm = ['拋球', '獎盃姿勢', '擊球', '收拍'];
     for (let i = 0; i < 4; i++) { const t = document.createElement('canvas'); t.width = 270; t.height = 360; const y = t.getContext('2d'); y.drawImage(await bitmap(S, fs[i]).p, 0, 0, 270, 360); overlay(y, S, fs[i], 270, 360, 1, true); x.drawImage(t, 40 + i * 283, 110); x.fillStyle = '#fff'; x.font = '700 28px "Noto Sans TC",sans-serif'; x.fillText(nm[i], 40 + i * 283, 510); }
     S.g.rows.forEach((r, i) => { const X = 40 + (i % 2) * 570, Y = 590 + (i >> 1) * 82; x.fillStyle = r.ok === false ? '#dcf04a' : '#fff'; x.font = '500 30px "Noto Sans TC",sans-serif'; x.fillText(r.name, X, Y); x.font = '700 46px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; const t = r.v == null ? '—' : fmt(r) + r.unit; x.fillText(t, X + 530 - x.measureText(t).width, Y + 4); x.fillStyle = '#ffffff55'; x.fillRect(X, Y + 22, 530, 2); });
@@ -266,7 +268,7 @@ async function run(contact) {
       for (let i = 0; i < T.length; i++) { $('ptext').textContent = `找到 ${T.length} 顆發球，正在分析第 ${i + 1} 顆`; await one(sc, { from: Math.max(from, T[i].from - .9 * o.slow), to: Math.min(to, T[i].to + o.slow) }); }
     }
   } catch (e) { if (!(e instanceof E.Cancelled)) fail = e; }
-  if (done.length) { const at = st.mine.length; st.mine.push(...done); st.mine.forEach((s, i) => s.label = `第 ${i + 1} 球`); dlg.close(); use(st.mine, at); $('fixmsg').textContent = ''; scrollTo({ top: 0 }); return; }
+  if (done.length) { const at = st.mine.length; st.mine.push(...done); st.mine.forEach((s, i) => s.label = `第 ${i + 1} 球`); dlg.close(); use(st.mine, at); $('fixmsg').textContent = ''; $('replay').scrollIntoView(); return; }
   panel(2); await showAt(own.tp).catch(() => { }); ready();
   if (own.stop) return; if (fail) return err('e2', why(fail));
   manual(true); ready(); $('manual').disabled = !own.person;
@@ -284,7 +286,7 @@ async function drawB() {
   if (dt < .22) { $('bres').textContent = `擊球後 ${dt.toFixed(2)} 秒`; $('berr').textContent = '點一下畫面可以放大，再點一下縮回來。'; $('bok').disabled = true; return; }
   const v = t => Math.round(serveSpeed(t, d, dr).first); bs.kmh = v(dt); $('bres').textContent = `擊球後 ${dt.toFixed(2)} 秒落地，出拍約 ${bs.kmh} 公里`; $('berr').textContent = `看錯一格（1/30 秒）的話，範圍是 ${v(dt + 1 / 30)}–${v(dt - 1 / 30)} 公里。`; $('bok').disabled = bs.kmh > 235; if (bs.kmh > 235) $('berr').textContent = '快得不合理，球應該還沒落地，再往後拉。';
 }
-$('measure').onclick = () => { if (st.list === st.demo) return openPick(); setPlay(false); const S = A(), left = (S.src.dur - bt0(S)) / S.slow; panel(4); dlg.showModal(); if (left < .25) { $('bres').textContent = '影片在擊球後就結束了，看不到落地。'; $('berr').textContent = '下次多拍一秒就能量。'; $('bok').disabled = true; $('bt').max = 0; } else { $('bt').max = Math.floor(Math.min(1.5, left) * 60) - 1; } bs.i = 0; bs.z = null; if (left >= .25) drawB(); };
+$('measure').onclick = () => { if (st.list === st.demo) return openPick(); setPlay(false); if (!A().src) { $('speednote').textContent = '即時練球只留下發球那幾秒的畫面，看不到球落地。要量球速，請用錄好的影片。'; return; } const S = A(), left = (S.src.dur - bt0(S)) / S.slow; panel(4); dlg.showModal(); if (left < .25) { $('bres').textContent = '影片在擊球後就結束了，看不到落地。'; $('berr').textContent = '下次多拍一秒就能量。'; $('bok').disabled = true; $('bt').max = 0; } else { $('bt').max = Math.floor(Math.min(1.5, left) * 60) - 1; } bs.i = 0; bs.z = null; if (left >= .25) drawB(); };
 const goB = i => { bs.i = Math.max(0, Math.min(+$('bt').max, i)); drawB(); };
 $('bt').oninput = e => goB(+e.target.value); $('bm').onclick = () => goB(bs.i - 1); $('bp').onclick = () => goB(bs.i + 1); $('dist').onchange = drawB;
 $('bv').onclick = e => { const r = $('bv').getBoundingClientRect(), [x, y, w, h] = bs.v || []; if (!w) return; bs.z = bs.z ? null : [x + (e.clientX - r.left) / r.width * w, y + (e.clientY - r.top) / r.height * h]; drawB(); };
@@ -304,10 +306,15 @@ function howto() {
 const ro = new ResizeObserver(() => { howto(); render(); }); ro.observe($('howto')); ro.observe($('stage'));
 document.fonts?.ready.then(render);
 
+/* ---------- live practice hands its serves to the replay ---------- */
+setup({ store, pause: () => A() && setPlay(false), pickFile: () => $('open').click(), takeServes(L) { const at = st.mine.length; st.mine.push(...L); st.mine.forEach((s, i) => s.label = `第 ${i + 1} 球`); use(st.mine, Math.min(at, st.mine.length - 1)); } });
+
 /* ---------- start with the demo ---------- */
 (async () => {
   try {
     const L = await Promise.all([1, 2].map(async i => { const [S, first] = await Promise.all([fetch(`demo/serve${i}.json`).then(r => r.json()), fetch(`demo/serve${i}-first.jpg`).then(r => r.blob())]); S.id = 'd' + i; S.label = `第 ${i} 球`; S.kmh = [118, 95][i - 1]; S.frames = Array(S.n).fill(null); S.frames[S.keys.contact] = first; S.packUrl = `demo/serve${i}-frames.json`; return E.refit(S); }));
     st.demo = L; if (!st.mine.length) use(L, 1);
+    const play = example($('ex'), L, paint, () => Promise.all(L.map(unpack))); $('explay').onclick = () => play(true);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => play(), 1500);
   } catch { $('sum').textContent = '示範影片沒有載入成功，請重新整理。你仍然可以直接分析自己的影片。'; }
 })();

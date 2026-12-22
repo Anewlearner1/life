@@ -3,7 +3,7 @@ import { NOSE, LAN, RAN, LHI, hipOf, heightOf, smooth, findTosses, findKeys, com
 
 // MediaPipe Tasks Vision 0.10.14 (Apache 2.0), kept beside the page so nothing outside is needed
 const here = p => new URL(p, document.baseURI).href;
-const COCO = [0, 2, 5, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+export const COCO = [0, 2, 5, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 export const FPS = 30, OUT_W = 540, OUT_H = 720;
 export class Cancelled extends Error { }
 
@@ -22,15 +22,18 @@ function unbase64(t) {
   return out;
 }
 // ~21 MB the first time; onMB receives megabytes so far
-export function loadModel(onMB = () => { }) {
+let modelData = null;
+export function fetchModel(onMB = () => { }) {   // shared by this page and the camera worker
+  let n = 0; const add = k => onMB((n += k) / 1048576);
+  return modelData ??= Promise.all([bytes('models/pose_full.txt', add).then(unbase64), bytes('models/vision_wasm_internal.wasm', add)]).then(r => r[0]).catch(e => { modelData = null; throw e; });
+}
+export const PATHS = { lib: here('vendor/tasks-vision.js'), loader: here('vendor/vision_wasm_internal.js'), wasm: here('models/vision_wasm_internal.wasm') };
+export function loadModel(onMB) {
   if (landmarker) return Promise.resolve(landmarker);
   return loading ??= (async () => {
-    let n = 0; const add = k => onMB((n += k) / 1048576);
-    const [lib, model] = await Promise.all([import('./vendor/tasks-vision.js'), bytes('models/pose_full.txt', add).then(unbase64), bytes('models/vision_wasm_internal.wasm', add)]);
-    const make = delegate => lib.PoseLandmarker.createFromOptions(
-      { wasmLoaderPath: here('vendor/vision_wasm_internal.js'), wasmBinaryPath: here('models/vision_wasm_internal.wasm') },
-      { baseOptions: { modelAssetBuffer: model, delegate }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: .35, minPosePresenceConfidence: .35 });
-    return landmarker = await make('CPU');
+    const [lib, model] = await Promise.all([import('./vendor/tasks-vision.js'), fetchModel(onMB)]);
+    return landmarker = await lib.PoseLandmarker.createFromOptions({ wasmLoaderPath: PATHS.loader, wasmBinaryPath: PATHS.wasm },
+      { baseOptions: { modelAssetBuffer: model.slice(), delegate: 'CPU' }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: .35, minPosePresenceConfidence: .35 });
   })().catch(e => { loading = null; throw e; });
 }
 
@@ -83,7 +86,7 @@ function poseIn(src, x, y, s) {
   return COCO.map(i => [x + L[i].x * s, y + L[i].y * s, L[i].visibility ?? 1]);
 }
 export const boxOf = p => { const a = p.map(q => q[0]), b = p.map(q => q[1]); return [Math.min(...a), Math.min(...b), Math.max(...a), Math.max(...b)]; };
-const conf = p => p.reduce((s, q) => s + q[2], 0) / p.length;
+export const conf = p => p.reduce((s, q) => s + q[2], 0) / p.length;
 
 // People visible in the current frame, tallest first: whole picture, then overlapping tiles for small figures.
 export async function findPeople(src) {

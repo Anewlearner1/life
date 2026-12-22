@@ -2,22 +2,28 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>發球動作分析</title>
-<meta name="claude:search" content="網球發球動作分析工具。選一段手機影片，網頁會自動找出每一顆發球，畫出骨架與球路，量膝蓋、手肘、擊球點、拋球高度等八項數字，並把兩球對齊擊球瞬間並排慢放。影片只在自己的裝置上處理。藍色球場配網球黃。Tennis serve video analyzer, swing motion analysis, pose replay.">
+<title>下一球</title>
+<meta name="claude:search" content="網球發球的即時教練。把手機靠在圍網上打開相機，每發一球，畫面用特大字並開口說出下一球要改什麼，一次只練一件事，連續五球到位才換下一項。也能分析錄好的影片，看骨架、球路和兩球並排的慢動作回放。畫面只在自己的裝置上處理。藍色球場配網球黃。Live tennis serve coach, instant voice feedback, swing analyzer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="court">
-  <div class="wrap top">
-    <h1>發球動作分析</h1>
-    <button id="open" class="main">分析我的影片</button>
-  </div>
-</header>
-
 <main>
-<section class="court hero" aria-label="發球回放">
+<section class="court lead" aria-label="開始">
+  <div class="wrap first">
+    <div class="pitch">
+      <h1>下一球</h1>
+      <p class="big">手機靠在圍網上，你只管發球。每打完一球，它就開口告訴你下一球改什麼。</p>
+      <div class="btns"><button id="start" class="main go">開始練球</button><button id="open">用錄好的影片</button></div>
+      <p id="lastrun" hidden></p>
+      <ul class="how"><li><b>不用碰手機</b>它自己認出你發球，大約幾秒後說結果。</li><li><b>一次只改一件事</b>連續五球到位，才換下一項。</li><li><b>畫面留在手機裡</b>不錄影存檔，也不上傳。</li></ul>
+    </div>
+    <div class="phone"><div id="ex" class="cs"></div><p class="cap"><button id="explay">聽它怎麼說</button><span>示範：真實練習的兩顆發球</span></p></div>
+  </div>
+</section>
+<section class="court hero" id="replay" aria-label="發球回放">
+  <div class="wrap"><h2>每一球都能倒回去看</h2></div>
   <div class="wrap play">
     <div class="stagebox">
       <div class="chips" id="chips" role="group" aria-label="選擇發球"></div>
@@ -82,13 +88,13 @@
 
 <section class="paper">
   <div class="wrap">
-    <h2>這樣拍，抓得最準</h2>
+    <h2>手機這樣擺</h2>
     <svg id="howto" viewBox="0 0 900 300" role="img" aria-label="手機放在底線後方約六公尺，腰部高度，畫面上方留一個人高的空間"></svg>
     <ul class="tips">
       <li><b>頭上要留空。</b>球會拋到三公尺以上，球員大約占畫面高度的三分之一就好。</li>
       <li><b>手機固定不動。</b>靠在圍網或腳架上，不要一邊拍一邊跟著移動。</li>
-      <li><b>拍到球落地。</b>擊球後多拍一秒，才能量球速。</li>
-      <li><b>用 60 fps。</b>手比較不會糊，手肘角度會準一點。</li>
+      <li><b>聲音開大。</b>接藍牙喇叭或戴一邊耳機，在底線也聽得到。</li>
+      <li><b>光線要夠。</b>太暗時手會糊掉，手肘角度就不準。</li>
     </ul>
   </div>
 </section>
@@ -96,6 +102,8 @@
 <section class="paper last">
   <div class="wrap faq">
     <h2>遇到問題的時候</h2>
+    <details><summary>按了開始，相機沒有打開</summary><p>Claude App 裡的網頁不能用相機。請用手機的 Safari 或 Chrome 打開 claude.ai，再開這一頁。第一次會問你要不要允許相機，允許後頁面會重新整理，再按一次開始。真的不行，就用手機錄影，再按「用錄好的影片」。</p></details>
+    <details><summary>發完球，它沒有反應</summary><p>它要看到你一隻手舉高拋球、另一隻手揮過頭，才算一顆發球。先確認畫面裡看得到全身，頭上也有空間。結果要等幾秒才出來，舊手機會更久，等它說完再發下一球。</p></details>
     <details><summary>影片打不開，或畫面全黑</summary><p>iPhone 預設拍的是 HEVC 格式，有些電腦的 Chrome 或 Firefox 播不出來。用 iPhone 或 Mac 的 Safari 打開這一頁通常就可以。以後想避免，到 iPhone「設定 → 相機 → 格式」選「最相容」。</p></details>
     <details><summary>影片很大，要等很久嗎？</summary><p>檔案大小沒有限制，因為影片不會上傳。時間花在分析：先把範圍拉到有發球的那一段，會快很多。第一次使用要下載約 21 MB 的分析模型，建議連 Wi-Fi。</p></details>
     <details><summary>影片會不會被別人看到？</summary><p>不會傳出去。讀影片、找骨架、算數字都在你的手機或電腦上做，關掉這一頁就沒了。想留下來，請用上面的「複製文字」或「存成圖片」。</p></details>
@@ -144,6 +152,23 @@
         <p class="ptext" id="bres" role="status"></p><p class="note" id="berr"></p>
         <button id="bok" class="main wide">記下這個球速</button></div></div>
   </div>
+</dialog>
+<dialog id="live" aria-label="練球">
+  <div id="lset">
+    <div class="dhead"><h2>開始練球</h2><button data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
+    <div class="pad">
+      <label class="line" for="what">今天練什麼 <select id="what"></select></label>
+      <label class="line" for="lh">身高 <span><input id="lh" type="number" inputmode="numeric" min="100" max="220" value="175"> 公分</span></label>
+      <label class="line" for="lhand">持拍手 <select id="lhand"><option value="auto">自動判斷</option><option value="R">右手</option><option value="L">左手</option></select></label>
+      <label class="line" for="lsound">說出結果 <input id="lsound" type="checkbox" checked></label>
+      <p class="note">手機放在你後方約 6 公尺、腰的高度，畫面要拍到全身，頭上留一個人高。把自動鎖定關掉，音量開大。第一次要下載約 21 MB，先在有 Wi-Fi 的地方開一次比較快。</p>
+      <p id="lhint" class="ptext" role="status"></p>
+      <button id="lgo" class="main wide">打開相機，開始</button>
+    </div>
+  </div>
+  <div id="lrun" hidden><div id="lscr" class="cs" aria-live="polite"></div><div class="lbar"><span id="lcount"></span><button id="lend">結束</button></div></div>
+  <div id="lno" hidden><div class="dhead"><h2>相機打不開</h2><button data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div><div class="pad"><p id="lwhy" role="alert"></p><p>也可以先用手機錄影，再讓它分析，看到的內容一樣。</p><div class="btns"><button id="lretry">再試一次</button><button id="lfile" class="main">用錄好的影片</button></div></div></div>
+  <div id="lsum" hidden><div class="dhead"><h2 id="sumt"></h2><button data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div><div class="pad"><p id="sumn"></p><p id="sumx"></p><div id="sumd" class="dots"></div><p><b>回家可以練：</b><span id="sumdrill"></span></p><div class="btns"><button id="sumsee" class="main">看每一球的回放</button><button id="sumagain">再練一輪</button></div></div></div>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>
