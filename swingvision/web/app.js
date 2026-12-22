@@ -10,14 +10,18 @@ const fmt = (r, v = r.v) => v == null ? '—' : r.d ? v.toFixed(r.d) : Math.roun
 
 /* ---------- frames ---------- */
 const cache = new Map();
+// demo pictures come as one file of base64 JPEGs
+const unpack = S => S.pack ||= (async () => {
+  const r = await fetch(S.packUrl); if (!r.ok) throw new Error('frames');
+  (await r.json()).forEach((t, i) => { const s = atob(t), b = new Uint8Array(s.length); for (let j = 0; j < s.length; j++) b[j] = s.charCodeAt(j); S.frames[i] ||= new Blob([b], { type: 'image/jpeg' }); });
+})().catch(e => { S.pack = null; throw e; });
 function bitmap(S, f) {
   const key = S.id + ':' + f; let c = cache.get(key);
   if (c) { cache.delete(key); cache.set(key, c); return c; }
   c = { bmp: null }; cache.set(key, c);
   c.p = (async () => {
-    let b = S.frames[f];
-    if (typeof b === 'string') { const r = await fetch(b); if (!r.ok) throw new Error('frame'); b = S.frames[f] = await r.blob(); }
-    c.bmp = await createImageBitmap(b); return c.bmp;
+    if (!S.frames[f]) await unpack(S);
+    c.bmp = await createImageBitmap(S.frames[f]); return c.bmp;
   })();
   c.p.catch(() => cache.delete(key));
   if (cache.size > 44) { const [k, o] = cache.entries().next().value; cache.delete(k); o.p.then(b => b.close?.(), () => { }); }
@@ -121,7 +125,7 @@ function show(i, f) {
   st.f = f ?? S.keys.contact; report(); chips(); speedSec(); render(); prefetch(S);
 }
 function use(list, i = 0) { st.list = list; st.cur = i; st.other = list.length > 1 ? (i ? i - 1 : 1) : i; if (list.length < 2) { st.cmp = false; $('tC').setAttribute('aria-pressed', false); } st.sel = null; for (const s of list) s.g = grade(s.m, s.heightM); $('height').value = Math.round(list[i].heightM * 100); show(i); }
-async function prefetch(S) { for (let i = 0; i < S.frames.length; i += 6) { if (A() !== S && !(st.cmp && B() === S)) return; await Promise.all(S.frames.slice(i, i + 6).map(async (u, j) => { if (typeof u === 'string') try { S.frames[i + j] = await (await fetch(u)).blob(); } catch { } })); } }
+const prefetch = S => { if (S.packUrl) unpack(S).catch(() => { }); };
 
 /* ---------- playback ---------- */
 let last = 0, acc = 0;
@@ -303,7 +307,7 @@ document.fonts?.ready.then(render);
 /* ---------- start with the demo ---------- */
 (async () => {
   try {
-    const L = await Promise.all([1, 2].map(async i => { const S = await (await fetch(`demo/${i}/serve.json`)).json(); S.id = 'd' + i; S.label = `第 ${i} 球`; S.kmh = [118, 95][i - 1]; S.frames = Array.from({ length: S.n }, (_, f) => `demo/${i}/${String(f).padStart(2, '0')}.jpg`); return E.refit(S); }));
+    const L = await Promise.all([1, 2].map(async i => { const [S, first] = await Promise.all([fetch(`demo/serve${i}.json`).then(r => r.json()), fetch(`demo/serve${i}-first.jpg`).then(r => r.blob())]); S.id = 'd' + i; S.label = `第 ${i} 球`; S.kmh = [118, 95][i - 1]; S.frames = Array(S.n).fill(null); S.frames[S.keys.contact] = first; S.packUrl = `demo/serve${i}-frames.json`; return E.refit(S); }));
     st.demo = L; if (!st.mine.length) use(L, 1);
   } catch { $('sum').textContent = '示範影片沒有載入成功，請重新整理。你仍然可以直接分析自己的影片。'; }
 })();
