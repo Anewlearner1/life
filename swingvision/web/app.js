@@ -45,7 +45,7 @@ function overlay(x, S, f, W, H, u, small) {
   const dot = (q, r, col) => { x.beginPath(); x.arc(q[0], q[1], r * u, 0, 7); x.fillStyle = col; x.fill(); };
   const tag = (t, X, Y, hot) => {
     if (x.canvas.plain) return;
-    const s = (small ? 13 : 16) * u; x.font = `700 ${s}px "Barlow Semi Condensed","Noto Sans TC",sans-serif`; const w = x.measureText(t).width + 12 * u, h = s * 1.45;
+    const s = (small ? 13 : 16) * u; x.font = `700 ${s}px "Barlow Semi Condensed",Barlow,sans-serif`; const w = x.measureText(t).width + 12 * u, h = s * 1.45;
     X = Math.max(4 * u, Math.min(W - w - 4 * u, X)); Y = Math.max(h / 2 + 4 * u, Math.min(H - h / 2 - 4 * u, Y));
     x.fillStyle = hot ? '#dcf04a' : '#0d2447e6'; x.beginPath(); x.roundRect ? x.roundRect(X, Y - h / 2, w, h, 5 * u) : x.rect(X, Y - h / 2, w, h); x.fill(); x.fillStyle = hot ? '#12294c' : '#fff'; x.textBaseline = 'middle'; x.fillText(t, X + 6 * u, Y + u);
   };
@@ -74,22 +74,22 @@ function overlay(x, S, f, W, H, u, small) {
   if (st.sel === 'tilt') { const m = (a, b) => pt([(P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2]), s = m(5, 6), a = m(15, 16); line([a, [a[0], s[1]]], '#fff', 2, [5, 6]); line([a, s], hot, 4); }
   const left = pt(P[hit - 4])[0] > W * .55 ? -1 : 1, side = (q, t, h) => tag(t, left > 0 ? q[0] - 62 * u : q[0] + 16 * u, q[1], h);
   const kn = Math.round((angle(P[11], P[13], P[15]) + angle(P[12], P[14], P[16])) / 2), mk = pt([(P[13][0] + P[14][0]) / 2, (P[13][1] + P[14][1]) / 2]);
-  side(mk, '膝 ' + kn + '°', st.sel === 'knee');
+  side(mk, 'Knee ' + kn + '°', st.sel === 'knee');
   // the arm reading is only trusted close to the event it is measured at
   const v = k0 => S.g?.rows.find(r => r.k === k0);
-  if (f < K.trophy - 8) { if (!st.sel || st.sel === 'tossarm') side(pt(P[toss - 2]), '拋球臂 ' + Math.round(angle(P[toss - 4], P[toss - 2], P[toss])) + '°', st.sel === 'tossarm'); }
-  else if (late && (!st.sel || st.sel === 'elbow')) side(pt(P[hit - 2]), '手肘 ' + (near(K.contact, 1, 1) && v('elbow')?.v ? fmt(v('elbow')) : Math.round(angle(P[hit - 4], P[hit - 2], P[hit]))) + '°', st.sel === 'elbow');
+  if (f < K.trophy - 8) { if (!st.sel || st.sel === 'tossarm') side(pt(P[toss - 2]), 'Toss arm ' + Math.round(angle(P[toss - 4], P[toss - 2], P[toss])) + '°', st.sel === 'tossarm'); }
+  else if (late && (!st.sel || st.sel === 'elbow')) side(pt(P[hit - 2]), 'Elbow ' + (near(K.contact, 1, 1) && v('elbow')?.v ? fmt(v('elbow')) : Math.round(angle(P[hit - 4], P[hit - 2], P[hit]))) + '°', st.sel === 'elbow');
 }
 function render() {
   const S = A(); if (!S) return;
   st.f = clampF(S, st.f); paint($('cA'), S, st.f);
   if (st.cmp && st.list.length > 1) { const T = B(); paint($('cB'), T, clampF(T, st.f - S.keys.contact + T.keys.contact)); $('nB').textContent = T.label; }
   $('nA').textContent = S.label; const dt = (st.f - S.keys.contact) / S.fps;
-  $('scrub').value = st.f; $('scrub').setAttribute('aria-valuetext', Math.abs(dt) < .01 ? '擊球' : (dt < 0 ? '擊球前 ' : '擊球後 ') + Math.abs(dt).toFixed(2) + ' 秒');
+  $('scrub').value = st.f; $('scrub').setAttribute('aria-valuetext', Math.abs(dt) < .01 ? 'Contact' : Math.abs(dt).toFixed(2) + (dt < 0 ? ' s before contact' : ' s after contact'));
   let on = -1; PH.forEach(([, at], i) => { if (st.f >= at(S)) on = i; });
   [...$('phases').children].forEach((b, i) => b.setAttribute('aria-pressed', i === on));
 }
-const PH = [['拋球', S => S.keys.start], ['獎盃姿勢', S => S.keys.trophy], ['擊球', S => S.keys.contact], ['收拍', S => clampF(S, S.keys.contact + 10)]];
+const PH = [['Toss', S => S.keys.start], ['Trophy', S => S.keys.trophy], ['Contact', S => S.keys.contact], ['Finish', S => clampF(S, S.keys.contact + 10)]];
 
 /* ---------- report ---------- */
 function worst(g) { return g.rows.filter(r => r.ok === false).sort((a, b) => b.off - a.off)[0]; }
@@ -97,11 +97,11 @@ function report() {
   const S = A(), g = S.g = grade(S.m, S.heightM), w = worst(g); for (const s of st.list) s.g ||= grade(s.m, s.heightM);
   const same = w && st.list.length > 1 ? st.list.filter(s => s.g.rows.find(r => r.k === w.k).ok === false).length : 0;
   const missing = g.rows.some(r => r.v == null);
-  $('focus').innerHTML = w ? `<b class="t">先改這一項：${w.name}</b><span class="big">${fmt(w)}<small>${w.unit}</small></span><p>${w.k === 'toss' ? '球的最高點比擊球點高這麼多，參考範圍是 10–70 cm。' : ''}${w.tip}${same > 1 ? (same === st.list.length ? `${same} 球都這樣。` : `${st.list.length} 球裡有 ${same} 球這樣。`) : ''}</p><p><b>練法：</b>${w.drill}</p>`
-    : missing ? '<b class="t">沒抓到拋球的路線</b><p>所以少了擊球點高度和拋球高度。停在擊球那一格，按「在畫面上點出球」就能補上。</p>'
-      : '<b class="t">八項都在參考範圍內</b><p>動作夠穩，可以開始加速度。</p><p><b>練法：</b>拋球和節奏不變，連發十球，從六成力慢慢加到全力。再拍一次，看哪一項最先跑掉。</p>';
-  let u = ''; if (st.list.length > 2) { const sp = SPEC.map(s => { const v = st.list.map(q => q.m[s.k]).filter(n => n != null); return { s, d: v.length > 2 ? (Math.max(...v) - Math.min(...v)) / (g.rows.find(r => r.k === s.k).hi - g.rows.find(r => r.k === s.k).lo) : 0 }; }).sort((a, b) => b.d - a.d)[0]; if (sp.d > .3) u = `　${st.list.length} 球裡最不穩定的是「${sp.s.name}」。`; }
-  $('sum').textContent = `${g.seen} 項裡有 ${g.good} 項在參考範圍（淺藍色）${st.list.length > 1 ? '，空心圓是其他球' : ''}。${u}`;
+  $('focus').innerHTML = w ? `<b class="t">Fix this first: ${w.name.toLowerCase()}</b><span class="big">${fmt(w)}<small>${w.unit}</small></span><p>${w.k === 'toss' ? 'This is how far the ball rises above your contact point. The reference range is 10–70 cm. ' : ''}${w.tip}${same > 1 ? (same === st.list.length ? (same === 2 ? ' Both serves show it.' : ` All ${same} serves show it.`) : ` ${same} of ${st.list.length} serves show it.`) : ''}</p><p><b>Drill:</b> ${w.drill}</p>`
+    : missing ? '<b class="t">The ball was not found</b><p>So contact height and toss height are missing. Stop on the contact frame and press “Mark the ball” to add them.</p>'
+      : '<b class="t">All eight are in range</b><p>Your motion is steady enough to add speed.</p><p><b>Drill:</b> keep the toss and rhythm the same and hit ten serves, building from 60% effort to full. Film it again and see which number slips first.</p>';
+  let u = ''; if (st.list.length > 2) { const sp = SPEC.map(s => { const v = st.list.map(q => q.m[s.k]).filter(n => n != null); return { s, d: v.length > 2 ? (Math.max(...v) - Math.min(...v)) / (g.rows.find(r => r.k === s.k).hi - g.rows.find(r => r.k === s.k).lo) : 0 }; }).sort((a, b) => b.d - a.d)[0]; if (sp.d > .3) u = ` Least consistent across ${st.list.length} serves: ${sp.s.name.toLowerCase()}.`; }
+  $('sum').textContent = `${g.good} of ${g.seen} are in the reference range (light blue).${st.list.length > 1 ? ' Hollow dots are your other serves.' : ''}${u}`;
   $('rows').innerHTML = g.rows.map(r => {
     const X = v => Math.max(0, Math.min(100, (v - r.min) / (r.max - r.min) * 100)), oth = st.list.filter(s => s !== S).map(s => s.g.rows.find(q => q.k === r.k).v).filter(v => v != null).slice(0, 12);
     return `<button data-k="${r.k}" class="${r.ok === false ? 'off' : ''}" aria-pressed="${st.sel === r.k}"><span>${r.name}</span><span class="rng"><i style="left:${X(r.lo)}%;right:${100 - X(r.hi)}%"></i>${oth.map(v => `<u class="o" style="left:${X(v)}%"></u>`).join('')}${r.v == null ? '' : `<u style="left:${X(r.v)}%"></u>`}</span><em>${fmt(r)}${r.v == null ? '' : `<small>${r.unit}</small>`}</em></button>`;
@@ -109,16 +109,16 @@ function report() {
   $('textout').textContent = summary(S);
   $('undo').disabled = !S.hist?.length;
 }
-const summary = S => `${S.label}：${S.g.seen} 項裡 ${S.g.good} 項在參考範圍\n` + S.g.rows.filter(r => r.v != null).map(r => `${r.name}　${fmt(r)}${r.unit}${r.ok ? '' : '（要改）'}`).join('\n') + (S.kmh ? `\n球速估計　約 ${S.kmh} 公里` : '');
+const summary = S => `${S.label}: ${S.g.good} of ${S.g.seen} in range\n` + S.g.rows.filter(r => r.v != null).map(r => `${r.name}: ${fmt(r)}${r.unit}${r.ok ? '' : ' (work on this)'}`).join('\n') + (S.kmh ? `\nEstimated speed: about ${S.kmh} km/h` : '');
 function chips() {
-  const L = st.list; $('chips').innerHTML = L.map((s, i) => `<button data-i="${i}" aria-pressed="${i === st.cur}">${esc(s.label)}</button>`).join('') + (st.list === st.demo ? (st.mine.length ? '<button data-go="mine">看我的影片</button>' : '<span>示範：真實練習的兩顆發球</span>') : '<button data-go="demo">看示範</button><button data-go="drop">移除這球</button>');
+  const L = st.list; $('chips').innerHTML = L.map((s, i) => `<button data-i="${i}" aria-pressed="${i === st.cur}">${esc(s.label)}</button>`).join('') + (st.list === st.demo ? (st.mine.length ? '<button data-go="mine">My serves</button>' : '<span>Example: two real practice serves</span>') : '<button data-go="demo">See the example</button><button data-go="drop">Remove this serve</button>');
   $('tC').disabled = L.length < 2; $('fB').hidden = !(st.cmp && L.length > 1); document.querySelector('.play').classList.toggle('cmp', !$('fB').hidden);
 }
 function speedSec() {
   const L = st.list.filter(s => s.kmh), demo = st.list === st.demo, max = Math.max(220, ...L.map(s => s.kmh));
-  $('bars').innerHTML = [...L.map(s => [s.label, s.kmh, '']), ['目標', 200, ' goal']].map(([n, v, c]) => `<div class="sb${c}"><span>${esc(n)}</span><div><i style="width:${v / max * 100}%">${v}</i></div></div>`).join('');
-  $('speednote').textContent = (demo ? '示範的兩個球速是用這座球場的畫面位置粗估的，可能差兩成。' : L.length ? '球速是用擊球到落地的時間算的，已粗略計入空氣阻力。' : '標出球落地的那一格，就能算出球速。') + `落在發球線附近時，100 公里的發球大約飛 ${bounceTime(100, 18, 2.6).toFixed(2)} 秒，150 公里 ${bounceTime(150, 18, 2.6).toFixed(2)} 秒，200 公里只要 ${bounceTime(200, 18, 2.6).toFixed(2)} 秒。`;
-  $('measure').textContent = demo ? '用我的影片量球速' : '量這一球的球速';
+  $('bars').innerHTML = [...L.map(s => [s.label, s.kmh, '']), ['Goal', 200, ' goal']].map(([n, v, c]) => `<div class="sb${c}"><span>${esc(n)}</span><div><i style="width:${v / max * 100}%">${v}</i></div></div>`).join('');
+  $('speednote').textContent = (demo ? 'The two example speeds are rough estimates from where the ball was on this court and could be off by 20%. ' : L.length ? 'Speed comes from the time between contact and the bounce, with a rough allowance for air drag. ' : 'Mark the frame where the ball lands to get its speed. ') + `Landing near the service line, a 100 km/h serve takes about ${bounceTime(100, 18, 2.6).toFixed(2)} s to bounce, 150 km/h ${bounceTime(150, 18, 2.6).toFixed(2)} s and 200 km/h only ${bounceTime(200, 18, 2.6).toFixed(2)} s.`;
+  $('measure').textContent = demo ? 'Measure speed in my video' : 'Measure this serve';
 }
 function show(i, f) {
   if (i !== st.cur) { st.other = st.cur; st.cur = i; } const S = A();
@@ -132,7 +132,7 @@ const prefetch = S => { if (S.packUrl) unpack(S).catch(() => { }); };
 /* ---------- playback ---------- */
 let last = 0, acc = 0;
 function setPlay(on) {
-  st.play = on; $('play').setAttribute('aria-label', on ? '暫停' : '播放'); $('play').innerHTML = `<svg viewBox="0 0 24 24"><path d="${on ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'}"/></svg>`;
+  st.play = on; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); $('play').innerHTML = `<svg viewBox="0 0 24 24"><path d="${on ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'}"/></svg>`;
   if (on) { if (st.f >= A().frames.length - 1) st.f = 0; last = performance.now(); acc = 0; requestAnimationFrame(loop); }
 }
 function loop(t) {
@@ -151,7 +151,7 @@ $('scrub').oninput = e => jump(+e.target.value);
 $('speed').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.rate = +b.dataset.v; for (const q of $('speed').children) q.setAttribute('aria-pressed', q === b); };
 const tog = (id, k) => $(id).onclick = e => { st[k] = !st[k]; $(id).setAttribute('aria-pressed', st[k]); chips(); render(); };
 tog('tB', 'bones'); tog('tP', 'path'); tog('tC', 'cmp');
-$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; setPlay(false); if (b.dataset.i) show(+b.dataset.i); else if (b.dataset.go === 'demo') use(st.demo, 1); else if (b.dataset.go === 'mine') use(st.mine); else { st.mine.splice(st.cur, 1); st.mine.forEach((s, i) => s.label = `第 ${i + 1} 球`); st.mine.length ? use(st.mine) : use(st.demo, 1); } };
+$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; setPlay(false); if (b.dataset.i) show(+b.dataset.i); else if (b.dataset.go === 'demo') use(st.demo, 1); else if (b.dataset.go === 'mine') use(st.mine); else { st.mine.splice(st.cur, 1); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); st.mine.length ? use(st.mine) : use(st.demo, 1); } };
 $('rows').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, S = A(); st.sel = st.sel === k ? null : k; for (const q of $('rows').children) q.setAttribute('aria-pressed', q.dataset.k === st.sel); if (st.sel) jump(k === 'knee' ? S.keys.trophy : k === 'tossarm' ? Math.round(S.keys.start + (S.keys.trophy - S.keys.start) * .4) : S.keys.contact); else render(); };
 $('stage').onkeydown = e => { if (!A()) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); step(d); } else if (e.key === ' ') { e.preventDefault(); setPlay(!st.play); } };
 let drag = null;
@@ -162,62 +162,62 @@ addEventListener('pointerup', () => drag = null); addEventListener('pointercance
 /* ---------- corrections ---------- */
 const snap = S => (S.hist ||= []).push(JSON.stringify({ keys: S.keys, tap: S.tap ?? null, apex: S.apex ?? null }));
 function redo(S, msg) {
-  if (!E.refit(S)) { $('fixmsg').textContent = '這一格附近沒有抓到骨架，沒辦法計算。'; undo(true); return; }
+  if (!E.refit(S)) { $('fixmsg').textContent = 'No body was found near this frame, so it can’t be measured.'; undo(true); return; }
   S.g = null; const f = st.f; show(st.cur, f); $('fixmsg').textContent = msg;
 }
-function undo(quiet) { const S = A(), h = S.hist?.pop(); if (!h) return; Object.assign(S, JSON.parse(h)); E.refit(S); S.g = null; show(st.cur, st.f); if (!quiet) $('fixmsg').textContent = '已還原上一步。'; }
+function undo(quiet) { const S = A(), h = S.hist?.pop(); if (!h) return; Object.assign(S, JSON.parse(h)); E.refit(S); S.g = null; show(st.cur, st.f); if (!quiet) $('fixmsg').textContent = 'Last change undone.'; }
 $('undo').onclick = () => undo();
 $('fix').onclick = e => {
   const k = e.target.closest('button')?.dataset.k, S = A(); if (!k || !S) return; setPlay(false); const f = st.f, K = S.keys;
-  const bad = k === 'contact' ? f < 5 && '擊球不能在影片一開頭。' : f >= K.contact && '這一格在擊球之後。先確認擊球那一格對不對。'; if (bad) { $('fixmsg').textContent = bad; return; }
+  const bad = k === 'contact' ? f < 5 && 'Contact can’t be at the very start of the clip.' : f >= K.contact && 'This frame is after contact. Check the contact frame first.'; if (bad) { $('fixmsg').textContent = bad; return; }
   snap(S);
   if (k === 'contact') { S.keys = completeKeys(S.poses, S.fps, f, K.hit, K.body); S.tap = null; } else if (k === 'apex') S.apex = f; else S.keys = { ...K, [k]: f };
-  redo(S, '已更新，數字重算好了。');
+  redo(S, 'Updated. The numbers have been recalculated.');
 };
-$('tapball').onclick = () => { const S = A(); if (!S) return; jump(S.keys.contact); st.pick = true; st.cmp = false; $('tC').setAttribute('aria-pressed', false); chips(); render(); $('stage').classList.add('pick'); $('hint').textContent = '點一下球的中心'; $('hint').hidden = false; $('stage').scrollIntoView({ block: 'center' }); };
-$('cA').onclick = e => { if (!st.pick) return; const S = A(), r = $('cA').getBoundingClientRect(); st.pick = false; $('hint').hidden = true; $('stage').classList.remove('pick'); snap(S); S.tap = [S.region[0] + (e.clientX - r.left) / r.width * S.region[2], S.region[1] + (e.clientY - r.top) / r.height * S.region[3]]; redo(S, '已用你點的位置計算擊球點高度。'); };
-$('height').onchange = () => { $('height').value = Math.round(height() * 100); store.set('height', $('height').value); for (const S of st.list) { S.heightM = height(); E.refit(S); S.g = null; } show(st.cur, st.f); $('fixmsg').textContent = '已用新的身高重算。'; };
+$('tapball').onclick = () => { const S = A(); if (!S) return; jump(S.keys.contact); st.pick = true; st.cmp = false; $('tC').setAttribute('aria-pressed', false); chips(); render(); $('stage').classList.add('pick'); $('hint').textContent = 'Tap the centre of the ball'; $('hint').hidden = false; $('stage').scrollIntoView({ block: 'center' }); };
+$('cA').onclick = e => { if (!st.pick) return; const S = A(), r = $('cA').getBoundingClientRect(); st.pick = false; $('hint').hidden = true; $('stage').classList.remove('pick'); snap(S); S.tap = [S.region[0] + (e.clientX - r.left) / r.width * S.region[2], S.region[1] + (e.clientY - r.top) / r.height * S.region[3]]; redo(S, 'Contact height now uses the spot you tapped.'); };
+$('height').onchange = () => { $('height').value = Math.round(height() * 100); store.set('height', $('height').value); for (const S of st.list) { S.heightM = height(); E.refit(S); S.g = null; } show(st.cur, st.f); $('fixmsg').textContent = 'Recalculated with the new height.'; };
 
 /* ---------- take away ---------- */
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText(summary(A())); $('outmsg').textContent = '已複製。'; } catch { $('outmsg').textContent = '這裡不能自動複製，請長按上面的文字選取。'; } };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(summary(A())); $('outmsg').textContent = 'Copied.'; } catch { $('outmsg').textContent = 'Copying isn’t available here. Press and hold the text above to select it.'; } };
 let downloads = null;
 (async () => { try { downloads = await window.claude?.use?.('downloads'); } catch { } if (downloads) $('save').hidden = false; })();
 $('save').onclick = async () => {
-  $('outmsg').textContent = '正在做圖片…';
+  $('outmsg').textContent = 'Making the picture…';
   try {
-    const S = A(), c = document.createElement('canvas'); c.width = 1200; c.height = 1180; const x = c.getContext('2d'); x.fillStyle = '#1d5fbd'; x.fillRect(0, 0, 1200, 1180); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = '900 46px "Noto Sans TC",sans-serif'; x.fillText('下一球　' + S.label, 40, 76);
-    const fs = [S.keys.start, S.keys.trophy, S.keys.contact, clampF(S, S.keys.contact + 8)], nm = ['拋球', '獎盃姿勢', '擊球', '收拍'];
-    for (let i = 0; i < 4; i++) { const t = document.createElement('canvas'); t.width = 270; t.height = 360; const y = t.getContext('2d'); y.drawImage(await bitmap(S, fs[i]).p, 0, 0, 270, 360); overlay(y, S, fs[i], 270, 360, 1, true); x.drawImage(t, 40 + i * 283, 110); x.fillStyle = '#fff'; x.font = '700 28px "Noto Sans TC",sans-serif'; x.fillText(nm[i], 40 + i * 283, 510); }
-    S.g.rows.forEach((r, i) => { const X = 40 + (i % 2) * 570, Y = 590 + (i >> 1) * 82; x.fillStyle = r.ok === false ? '#dcf04a' : '#fff'; x.font = '500 30px "Noto Sans TC",sans-serif'; x.fillText(r.name, X, Y); x.font = '700 46px "Barlow Semi Condensed","Noto Sans TC",sans-serif'; const t = r.v == null ? '—' : fmt(r) + r.unit; x.fillText(t, X + 530 - x.measureText(t).width, Y + 4); x.fillStyle = '#ffffff55'; x.fillRect(X, Y + 22, 530, 2); });
-    const w = worst(S.g); x.fillStyle = '#fff'; x.font = '700 32px "Noto Sans TC",sans-serif'; x.fillText(w ? '先改：' + w.name : '八項都在參考範圍內', 40, 960); x.font = '400 26px "Noto Sans TC",sans-serif';
-    let ln = '', Y = 1005; for (const ch of w ? w.drill : '拋球和節奏不變，從六成力慢慢加到全力。') { if (x.measureText(ln + ch).width > 1110) { x.fillText(ln, 40, Y); Y += 40; ln = ''; } ln += ch; } x.fillText(ln, 40, Y); x.font = '400 22px "Noto Sans TC",sans-serif'; x.fillText('角度誤差約 10 度，高度由身高換算。參考範圍為經驗值。', 40, 1145);
+    const S = A(), c = document.createElement('canvas'); c.width = 1200; c.height = 1180; const x = c.getContext('2d'); x.fillStyle = '#1d5fbd'; x.fillRect(0, 0, 1200, 1180); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = '900 46px Barlow,sans-serif'; x.fillText('Next ball  ·  ' + S.label, 40, 76);
+    const fs = [S.keys.start, S.keys.trophy, S.keys.contact, clampF(S, S.keys.contact + 8)], nm = ['Toss', 'Trophy', 'Contact', 'Finish'];
+    for (let i = 0; i < 4; i++) { const t = document.createElement('canvas'); t.width = 270; t.height = 360; const y = t.getContext('2d'); y.drawImage(await bitmap(S, fs[i]).p, 0, 0, 270, 360); overlay(y, S, fs[i], 270, 360, 1, true); x.drawImage(t, 40 + i * 283, 110); x.fillStyle = '#fff'; x.font = '700 28px Barlow,sans-serif'; x.fillText(nm[i], 40 + i * 283, 510); }
+    S.g.rows.forEach((r, i) => { const X = 40 + (i % 2) * 570, Y = 590 + (i >> 1) * 82; x.fillStyle = r.ok === false ? '#dcf04a' : '#fff'; x.font = '500 30px Barlow,sans-serif'; x.fillText(r.name, X, Y); x.font = '700 46px "Barlow Semi Condensed",Barlow,sans-serif'; const t = r.v == null ? '—' : fmt(r) + r.unit; x.fillText(t, X + 530 - x.measureText(t).width, Y + 4); x.fillStyle = '#ffffff55'; x.fillRect(X, Y + 22, 530, 2); });
+    const w = worst(S.g); x.fillStyle = '#fff'; x.font = '700 32px Barlow,sans-serif'; x.fillText(w ? 'Fix first: ' + w.name.toLowerCase() : 'All eight are in range', 40, 960); x.font = '400 26px Barlow,sans-serif';
+    let ln = '', Y = 1005; for (const ch of w ? w.drill : 'Keep the toss and rhythm the same and build from 60% effort to full.') { if (x.measureText(ln + ch).width > 1110) { x.fillText(ln, 40, Y); Y += 40; ln = ''; } ln += ch; } x.fillText(ln, 40, Y); x.font = '400 22px Barlow,sans-serif'; x.fillText('Angles are within about 10 degrees. Heights are scaled from player height. Ranges are rules of thumb.', 40, 1145);
     await downloads.save({ filename: 'serve-' + (st.cur + 1) + '.png', data: await new Promise(r => c.toBlob(r, 'image/png')) }); $('outmsg').textContent = '';
-  } catch { $('outmsg').textContent = '沒有存成。可以改用「複製文字」，或直接截圖。'; }
+  } catch { $('outmsg').textContent = 'It wasn’t saved. Use Copy text or take a screenshot instead.'; }
 };
 
 /* ---------- own video ---------- */
-const dlg = $('dlg'), panel = n => { for (let i = 1; i < 5; i++) $('s' + i).hidden = i !== n; $('dt').textContent = ['', '分析我的影片', '確認範圍和球員', '分析中', '量球速'][n]; };
+const dlg = $('dlg'), panel = n => { for (let i = 1; i < 5; i++) $('s' + i).hidden = i !== n; $('dt').textContent = ['', 'Analyse my video', 'Check the clip and player', 'Analysing', 'Measure speed'][n]; };
 const own = { src: null, person: null, tp: 0, t: 0, busy: 0, stop: false, manual: false, last: 't0', ms: 120 };
 const err = (id, t) => { $(id).hidden = !t; $(id).textContent = t || ''; };
 const sec = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
 const openPick = () => { setPlay(false); own.manual = false; panel(1); err('e1'); if (!dlg.open) dlg.showModal(); };
 $('open').onclick = openPick; $('repick').onclick = () => { openPick(); $('file').value = ''; };
 $('dclose').onclick = () => { own.stop = true; dlg.close(); }; dlg.addEventListener('cancel', () => own.stop = true);
-const WHY = { decode: '這個瀏覽器讀不了這段影片，多半是 iPhone 的 HEVC 格式。請改用 iPhone 或 Mac 的 Safari 開這一頁；或到 iPhone「設定 → 相機 → 格式」選「最相容」後重拍。', slow: '影片讀太久沒有反應。如果檔案在雲端，先下載到這台裝置再選一次。', seek: '影片讀到一半卡住了。先把範圍拉短一點再試，或重新選一次影片。', Failed: '下載分析模型失敗，請檢查網路後再按一次。' };
-const why = e => WHY[e.message] || (/fetch|network|模型|load/i.test(e.message) ? WHY.Failed : '分析時出了問題（' + e.message + '）。重新整理後再試一次，或把範圍拉短。');
+const WHY = { decode: 'This browser can’t read the video. It is probably in the iPhone’s HEVC format. Open this page in Safari on an iPhone or Mac, or choose Settings → Camera → Formats → Most Compatible on the iPhone and film again.', slow: 'The video is taking too long to open. If it is in the cloud, download it to this device first.', seek: 'The video got stuck partway. Choose a shorter range, or pick the video again.', Failed: 'The analysis model didn’t download. Check your connection and try again.' };
+const why = e => WHY[e.message] || (/fetch|network|model|load/i.test(e.message) ? WHY.Failed : 'Something went wrong (' + e.message + '). Reload and try again, or choose a shorter range.');
 
 $('file').onchange = e => e.target.files[0] && load(e.target.files[0]);
 for (const t of ['dragover', 'dragleave', 'drop']) addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover'); if (t === 'drop' && e.dataTransfer?.files[0] && !dlg.open | !$('s1').hidden) { openPick(); load(e.dataTransfer.files[0]); } });
 async function load(file) {
-  err('e1'); if (file.type && !file.type.startsWith('video/')) return err('e1', '這不是影片檔。請選 MOV 或 MP4。');
-  $('drop').querySelector('b').textContent = '正在打開影片…';
+  err('e1'); if (file.type && !file.type.startsWith('video/')) return err('e1', 'That isn’t a video. Choose a MOV or MP4 file.');
+  $('drop').querySelector('b').textContent = 'Opening the video…';
   try {
     const src = await E.Source.open(file); if (own.src && !st.mine.some(s => s.src === own.src)) own.src.close(); own.src = src; own.manual = false; manual(false);
     const d = src.dur; for (const id of ['t0', 't1']) $(id).max = d; $('t0').value = 0; $('t1').value = d; own.person = null; err('e2'); panel(2); own.t = Math.min(.3, d / 2); await showAt(own.t); labels();
     await autoPick();
-  } catch (e) { if ($('s2').hidden) { panel(1); err('e1', why(e)); } else err('e2', why(e)); } finally { $('drop').querySelector('b').textContent = '選一段發球影片'; }
+  } catch (e) { if ($('s2').hidden) { panel(1); err('e1', why(e)); } else err('e2', why(e)); } finally { $('drop').querySelector('b').textContent = 'Choose a serve video'; }
 }
-const labels = () => { $('o0').textContent = sec(+$('t0').value); $('o1').textContent = sec(+$('t1').value); const n = $('t1').value - $('t0').value, s = n / $('slow').value * 6 * own.ms * 1.4 / 1000; $('est').textContent = own.manual ? '' : `先掃過 ${n.toFixed(0)} 秒的影片，在這台裝置大約要 ${s < 60 ? Math.max(5, Math.ceil(s / 5) * 5) + ' 秒' : Math.ceil(s / 60) + ' 分鐘'}，之後每顆發球再多一點時間。`; };
+const labels = () => { $('o0').textContent = sec(+$('t0').value); $('o1').textContent = sec(+$('t1').value); const n = $('t1').value - $('t0').value, s = n / $('slow').value * 6 * own.ms * 1.4 / 1000; $('est').textContent = own.manual ? '' : `Scanning ${n.toFixed(0)} s of video takes about ${s < 60 ? Math.max(5, Math.ceil(s / 5) * 5) + ' s' : Math.ceil(s / 60) + ' min'} on this device, plus a little more for each serve.`; };
 function drawPv(box) {
   const s = own.src, c = $('pv'), W = Math.min(1280, s.w), H = Math.round(W * s.h / s.w); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'), k = W / s.w; s.draw(x, [0, 0, s.w, s.h], W, H);
   const p = own.person && Math.abs(own.tp - own.t) < .02 ? own.person : null, b = box || (p && E.boxOf(p)), lw = W / 320;
@@ -229,14 +229,14 @@ function drawPv(box) {
 let want = null, seeking = false;
 async function showAt(t) { want = t; if (seeking) return; seeking = true; try { while (want !== null) { const w = want; want = null; await own.src.seek(w); own.t = w; drawPv(); } } finally { seeking = false; } }
 const msg = t => $('pvmsg').textContent = t;
-async function withBusy(fn) { const id = ++own.busy; $('go').disabled = true; try { await E.loadModel(mb => msg(`第一次使用，正在下載分析模型 ${mb.toFixed(0)} / 21 MB`)); if (id !== own.busy) return; await fn(() => id === own.busy); } catch (e) { msg('還不能分析。'); err('e2', why(e)); } finally { if (id === own.busy) ready(); } }
-function ready() { $('go').disabled = !own.person || own.manual; $('manual').disabled = !own.person; if (own.person) msg('分析框起來的這個人。不對的話，點一下正確的人。'); labels(); }
+async function withBusy(fn) { const id = ++own.busy; $('go').disabled = true; try { await E.loadModel(mb => msg(`First use: downloading the analysis model, ${mb.toFixed(0)} of 21 MB`)); if (id !== own.busy) return; await fn(() => id === own.busy); } catch (e) { msg('Not ready to analyse yet.'); err('e2', why(e)); } finally { if (id === own.busy) ready(); } }
+function ready() { $('go').disabled = !own.person || own.manual; $('manual').disabled = !own.person; if (own.person) msg('The person in the box will be analysed. Wrong one? Tap the right person.'); labels(); }
 const autoPick = hint => withBusy(async ok => {
-  msg('正在找畫面裡的人…'); await new Promise(r => setTimeout(r, 30)); const a = performance.now(), t = own.t; let L = await E.findPeople(own.src); if (!ok()) return; own.ms = Math.max(30, Math.min(900, (performance.now() - a) / 14));
+  msg('Looking for people…'); await new Promise(r => setTimeout(r, 30)); const a = performance.now(), t = own.t; let L = await E.findPeople(own.src); if (!ok()) return; own.ms = Math.max(30, Math.min(900, (performance.now() - a) / 14));
   if (hint) L.sort((p, q) => Math.hypot(hipOf(p)[0] - hint[0], hipOf(p)[1] - hint[1]) - Math.hypot(hipOf(q)[0] - hint[0], hipOf(q)[1] - hint[1]));
-  own.person = L[0] || null; own.tp = t; drawPv(); if (!L[0]) msg('沒有自動找到人。點一下要分析的人，或在他身上拉一個框。');
+  own.person = L[0] || null; own.tp = t; drawPv(); if (!L[0]) msg('Nobody was found automatically. Tap the player, or drag a box around them.');
 });
-const pickAt = (x, y, box) => withBusy(async ok => { msg('正在確認…'); const p = await E.personAt(own.src, x, y, box); if (!ok()) return; if (p) { own.person = p; own.tp = own.t; err('e2'); } drawPv(); if (!p) { own.person = null; msg('這裡沒認出人。在他身上從頭到腳拉一個框試試。'); } });
+const pickAt = (x, y, box) => withBusy(async ok => { msg('Checking…'); const p = await E.personAt(own.src, x, y, box); if (!ok()) return; if (p) { own.person = p; own.tp = own.t; err('e2'); } drawPv(); if (!p) { own.person = null; msg('Nobody was recognised there. Try dragging a box from head to feet.'); } });
 { let d = null; const pv = $('pv'), at = e => { const r = pv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * own.src.w, (e.clientY - r.top) / r.height * own.src.h]; };
   pv.onpointerdown = e => { if (!own.src) return; d = { a: at(e), x: e.clientX, y: e.clientY }; pv.setPointerCapture(e.pointerId); };
   pv.onpointermove = e => { if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) { const b = at(e); d.box = [Math.min(d.a[0], b[0]), Math.min(d.a[1], b[1]), Math.max(d.a[0], b[0]), Math.max(d.a[1], b[1])]; drawPv(d.box); } };
@@ -248,31 +248,31 @@ for (const id of ['t0', 't1']) {
 $('rot').onclick = async () => { own.src.rot = (own.src.rot + 90) % 360; own.person = null; drawPv(); autoPick(); };
 $('h2').value = store.get('height', '175'); $('hand').value = store.get('hand', 'auto'); $('height').value = $('h2').value;
 $('hand').onchange = () => store.set('hand', $('hand').value); $('slow').onchange = labels;
-function manual(on) { own.manual = on; $('manual').hidden = !on; $('go').hidden = on; $('t1').hidden = on; document.querySelector('label[for=t1]').hidden = on; document.querySelector('label[for=t0]').firstChild.textContent = on ? '擊球在 ' : '從 '; }
+function manual(on) { own.manual = on; $('manual').hidden = !on; $('go').hidden = on; $('t1').hidden = on; document.querySelector('label[for=t1]').hidden = on; document.querySelector('label[for=t0]').firstChild.textContent = on ? 'Contact at ' : 'From '; }
 
 const opts = () => ({ slow: +$('slow').value, hand: $('hand').value, heightM: Math.max(100, Math.min(220, +$('h2').value || 175)) / 100 });
 $('go').onclick = () => run(); $('manual').onclick = () => run(own.t);
 async function run(contact) {
-  const src = own.src, o = opts(), from = +$('t0').value, to = +$('t1').value, done = []; store.set('height', Math.round(o.heightM * 100)); own.stop = false; panel(3); $('bar').value = 0; $('pleft').textContent = ''; $('cancel').textContent = '取消';
+  const src = own.src, o = opts(), from = +$('t0').value, to = +$('t1').value, done = []; store.set('height', Math.round(o.heightM * 100)); own.stop = false; panel(3); $('bar').value = 0; $('pleft').textContent = ''; $('cancel').textContent = 'Cancel';
   const lv = $('lv'); lv.width = 640; lv.height = Math.round(640 * src.h / src.w); let t0 = performance.now(), n0 = 0;
   const tick = async (i, n) => {
     if (own.stop) throw new E.Cancelled(); if (i % 3 === 1) src.draw(lv.getContext('2d'), [0, 0, src.w, src.h], lv.width, lv.height);
-    $('bar').value = i / n; if (i > 6) { const s = (performance.now() - t0) / i * (n - i) / 1000; $('pleft').textContent = s > 1 ? `這一步還要約 ${Math.ceil(s)} 秒` : ''; } await new Promise(r => setTimeout(r, 0));
+    $('bar').value = i / n; if (i > 6) { const s = (performance.now() - t0) / i * (n - i) / 1000; $('pleft').textContent = s > 1 ? `About ${Math.ceil(s)} s left in this step` : ''; } await new Promise(r => setTimeout(r, 0));
   };
-  const one = async (sc, w) => { t0 = performance.now(); const S = await E.analyseServe(src, sc, w, o, tick); if (S) { S.src = src; S.id = 'm' + Math.random(); done.push(S); $('cancel').textContent = `先看完成的 ${done.length} 球`; } };
+  const one = async (sc, w) => { t0 = performance.now(); const S = await E.analyseServe(src, sc, w, o, tick); if (S) { S.src = src; S.id = 'm' + Math.random(); done.push(S); $('cancel').textContent = `Show the ${done.length} finished`; } };
   let fail = null, found = 0, low = false;
   try {
-    if (contact != null) { $('ptext').textContent = '正在分析這一球…'; found = 1; await one({ samples: [{ t: own.tp / o.slow, p: own.person }] }, { from: Math.max(0, contact - 2.2 * o.slow), to: contact + .8 * o.slow, contact }); const S = done[0]; if (S && S.poses[S.keys.contact]?.[S.keys.hit][1] > S.poses[S.keys.contact]?.[0][1]) { done.pop(); low = true; } }
+    if (contact != null) { $('ptext').textContent = 'Analysing this serve…'; found = 1; await one({ samples: [{ t: own.tp / o.slow, p: own.person }] }, { from: Math.max(0, contact - 2.2 * o.slow), to: contact + .8 * o.slow, contact }); const S = done[0]; if (S && S.poses[S.keys.contact]?.[S.keys.hit][1] > S.poses[S.keys.contact]?.[0][1]) { done.pop(); low = true; } }
     else {
-      $('ptext').textContent = '正在找發球…'; const sc = await E.scan(src, own.person, own.tp, from, to, o.slow, tick), T = sc.tosses; found = T.length;
-      for (let i = 0; i < T.length; i++) { $('ptext').textContent = `找到 ${T.length} 顆發球，正在分析第 ${i + 1} 顆`; await one(sc, { from: Math.max(from, T[i].from - .9 * o.slow), to: Math.min(to, T[i].to + o.slow) }); }
+      $('ptext').textContent = 'Looking for serves…'; const sc = await E.scan(src, own.person, own.tp, from, to, o.slow, tick), T = sc.tosses; found = T.length;
+      for (let i = 0; i < T.length; i++) { $('ptext').textContent = `Found ${T.length} serve${T.length > 1 ? 's' : ''}, analysing number ${i + 1}`; await one(sc, { from: Math.max(from, T[i].from - .9 * o.slow), to: Math.min(to, T[i].to + o.slow) }); }
     }
   } catch (e) { if (!(e instanceof E.Cancelled)) fail = e; }
-  if (done.length) { const at = st.mine.length; st.mine.push(...done); st.mine.forEach((s, i) => s.label = `第 ${i + 1} 球`); dlg.close(); use(st.mine, at); $('fixmsg').textContent = ''; $('replay').scrollIntoView(); return; }
+  if (done.length) { const at = st.mine.length; st.mine.push(...done); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); dlg.close(); use(st.mine, at); $('fixmsg').textContent = ''; $('replay').scrollIntoView(); return; }
   panel(2); await showAt(own.tp).catch(() => { }); ready();
   if (own.stop) return; if (fail) return err('e2', why(fail));
   manual(true); ready(); $('manual').disabled = !own.person;
-  err('e2', low ? '這一格持拍的手沒有舉過頭，看起來不是發球的擊球瞬間。換一格再試。' : contact != null ? '這一格前後沒有抓到完整的骨架。換一格，或重新框選球員再試。' : (found ? '看到有人舉手，但沒有看到揮拍擊球。' : '這段裡沒找到發球。') + '你可以自己拉到擊球那一格，再按「就是這一格擊球」。');
+  err('e2', low ? 'The racket hand isn’t above the head here, so this doesn’t look like contact. Try another frame.' : contact != null ? 'The whole body wasn’t found around this frame. Try another frame, or mark the player again.' : (found ? 'Someone raised an arm, but no swing was seen. ' : 'No serve was found in this clip. ') + 'You can drag to the contact frame yourself and press “This is contact”.');
 }
 $('cancel').onclick = () => { own.stop = true; };
 
@@ -283,10 +283,10 @@ async function drawB() {
   const S = A(), s = S.src, c = $('bv'), i = bs.i; await s.seek(bt0(S) + i / 60 * S.slow); if (i !== bs.i) return drawB(); const W = 1000, H = Math.round(W * s.h / s.w); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   const z = bs.z ? 4 : 1, w = s.w / z, h = s.h / z, x = bs.z ? Math.max(0, Math.min(s.w - w, bs.z[0] - w / 2)) : 0, y = bs.z ? Math.max(0, Math.min(s.h - h, bs.z[1] - h / 2)) : 0; bs.v = [x, y, w, h]; s.draw(c.getContext('2d'), bs.v, W, H); $('bt').value = i;
   const dt = i / 60, d = +$('dist').value, dr = S.m.contact || 1.5 * S.heightM; bs.kmh = null;
-  if (dt < .22) { $('bres').textContent = `擊球後 ${dt.toFixed(2)} 秒`; $('berr').textContent = '點一下畫面可以放大，再點一下縮回來。'; $('bok').disabled = true; return; }
-  const v = t => Math.round(serveSpeed(t, d, dr).first); bs.kmh = v(dt); $('bres').textContent = `擊球後 ${dt.toFixed(2)} 秒落地，出拍約 ${bs.kmh} 公里`; $('berr').textContent = `看錯一格（1/30 秒）的話，範圍是 ${v(dt + 1 / 30)}–${v(dt - 1 / 30)} 公里。`; $('bok').disabled = bs.kmh > 235; if (bs.kmh > 235) $('berr').textContent = '快得不合理，球應該還沒落地，再往後拉。';
+  if (dt < .22) { $('bres').textContent = `${dt.toFixed(2)} s after contact`; $('berr').textContent = 'Tap the picture to zoom in, and tap again to zoom out.'; $('bok').disabled = true; return; }
+  const v = t => Math.round(serveSpeed(t, d, dr).first); bs.kmh = v(dt); $('bres').textContent = `Bounced after ${dt.toFixed(2)} s: about ${bs.kmh} km/h off the racket`; $('berr').textContent = `One frame out (1/30 s) would make it ${v(dt + 1 / 30)}–${v(dt - 1 / 30)} km/h.`; $('bok').disabled = bs.kmh > 235; if (bs.kmh > 235) $('berr').textContent = 'That is too fast to be real. The ball probably hasn’t landed yet, so drag further.';
 }
-$('measure').onclick = () => { if (st.list === st.demo) return openPick(); setPlay(false); if (!A().src) { $('speednote').textContent = '即時練球只留下發球那幾秒的畫面，看不到球落地。要量球速，請用錄好的影片。'; return; } const S = A(), left = (S.src.dur - bt0(S)) / S.slow; panel(4); dlg.showModal(); if (left < .25) { $('bres').textContent = '影片在擊球後就結束了，看不到落地。'; $('berr').textContent = '下次多拍一秒就能量。'; $('bok').disabled = true; $('bt').max = 0; } else { $('bt').max = Math.floor(Math.min(1.5, left) * 60) - 1; } bs.i = 0; bs.z = null; if (left >= .25) drawB(); };
+$('measure').onclick = () => { if (st.list === st.demo) return openPick(); setPlay(false); if (!A().src) { $('speednote').textContent = 'Live practice keeps only the serve itself, not the bounce. To measure speed, use a recorded video.'; return; } const S = A(), left = (S.src.dur - bt0(S)) / S.slow; panel(4); dlg.showModal(); if (left < .25) { $('bres').textContent = 'The video ends right after contact, so the bounce isn’t in it.'; $('berr').textContent = 'Film one more second next time.'; $('bok').disabled = true; $('bt').max = 0; } else { $('bt').max = Math.floor(Math.min(1.5, left) * 60) - 1; } bs.i = 0; bs.z = null; if (left >= .25) drawB(); };
 const goB = i => { bs.i = Math.max(0, Math.min(+$('bt').max, i)); drawB(); };
 $('bt').oninput = e => goB(+e.target.value); $('bm').onclick = () => goB(bs.i - 1); $('bp').onclick = () => goB(bs.i + 1); $('dist').onchange = drawB;
 $('bv').onclick = e => { const r = $('bv').getBoundingClientRect(), [x, y, w, h] = bs.v || []; if (!w) return; bs.z = bs.z ? null : [x + (e.clientX - r.left) / r.width * w, y + (e.clientY - r.top) / r.height * h]; drawB(); };
@@ -301,20 +301,20 @@ function howto() {
   <path d="M${cam} ${cy + 8}V${g}M${cam} ${g - 26}l-16 26M${cam} ${g - 26}l16 26" stroke="#0e2443" stroke-width="4" stroke-linecap="round"/><rect x="${cam - 9}" y="${cy - 17}" width="18" height="34" rx="4" fill="#0e2443"/><rect x="${cam + 4}" y="${cy - 10}" width="5" height="20" rx="2" fill="#fff"/>
   <g stroke="#0e2443" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="${hP * .07}"><path d="M${px} ${head + hP * .22}L${px - hP * .03} ${g - hP * .48}L${px + hP * .06} ${g - hP * .25}L${px - hP * .02} ${g - 3}M${px - hP * .03} ${g - hP * .48}L${px - hP * .16} ${g - hP * .25}L${px - hP * .22} ${g - 3}M${px} ${head + hP * .24}L${px + hP * .16} ${head + hP * .04}L${px + hP * .2} ${head - hP * .16}M${px} ${head + hP * .26}L${px - hP * .2} ${head + hP * .3}L${px - hP * .2} ${head + hP * .1}"/><path d="M${px - hP * .02} ${head + hP * .3}L${px - hP * .03} ${g - hP * .5}" stroke="#fff" stroke-width="${hP * .16}"/></g>
   <circle cx="${px}" cy="${head + hP * .08}" r="${hP * .075}" fill="#0e2443"/><ellipse cx="${px - hP * .27}" cy="${head - hP * .06}" rx="${hP * .08}" ry="${hP * .12}" fill="none" stroke="#0e2443" stroke-width="3" transform="rotate(-20 ${px - hP * .27} ${head - hP * .06})"/><path d="M${px - hP * .23} ${head + hP * .05}l${hP * .03} ${hP * .06}" stroke="#0e2443" stroke-width="4"/><circle cx="${px + hP * .2}" cy="${head - hP * .85}" r="7" fill="#dcf04a" stroke="#0e2443" stroke-width="1.5"/>
-  ${T(cam - 20, H - 16, '手機到腰的高度')}${T((cam + px) / 2 + 40, H - 16, '離球員約 6 公尺', 'middle')}${T(px - hP * .1, 34, '頭上留一個人高', 'end', '#0e2443')}`;
+  ${T(cam - 20, H - 16, 'Phone at waist height')}${T((cam + px) / 2 + 40, H - 16, 'About 6 m behind', 'middle')}${T(px - hP * .1, 34, 'One body height of sky', 'end', '#0e2443')}`;
 }
 const ro = new ResizeObserver(() => { howto(); render(); }); ro.observe($('howto')); ro.observe($('stage'));
 document.fonts?.ready.then(render);
 
 /* ---------- live practice hands its serves to the replay ---------- */
-setup({ store, pause: () => A() && setPlay(false), pickFile: () => $('open').click(), takeServes(L) { const at = st.mine.length; st.mine.push(...L); st.mine.forEach((s, i) => s.label = `第 ${i + 1} 球`); use(st.mine, Math.min(at, st.mine.length - 1)); } });
+setup({ store, pause: () => A() && setPlay(false), pickFile: () => $('open').click(), takeServes(L) { const at = st.mine.length; st.mine.push(...L); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); use(st.mine, Math.min(at, st.mine.length - 1)); } });
 
 /* ---------- start with the demo ---------- */
 (async () => {
   try {
-    const L = await Promise.all([1, 2].map(async i => { const [S, first] = await Promise.all([fetch(`demo/serve${i}.json`).then(r => r.json()), fetch(`demo/serve${i}-first.jpg`).then(r => r.blob())]); S.id = 'd' + i; S.label = `第 ${i} 球`; S.kmh = [118, 95][i - 1]; S.frames = Array(S.n).fill(null); S.frames[S.keys.contact] = first; S.packUrl = `demo/serve${i}-frames.json`; return E.refit(S); }));
+    const L = await Promise.all([1, 2].map(async i => { const [S, first] = await Promise.all([fetch(`demo/serve${i}.json`).then(r => r.json()), fetch(`demo/serve${i}-first.jpg`).then(r => r.blob())]); S.id = 'd' + i; S.label = `Serve ${i}`; S.kmh = [118, 95][i - 1]; S.frames = Array(S.n).fill(null); S.frames[S.keys.contact] = first; S.packUrl = `demo/serve${i}-frames.json`; return E.refit(S); }));
     st.demo = L; if (!st.mine.length) use(L, 1);
     const play = example($('ex'), L, paint, () => Promise.all(L.map(unpack))); $('explay').onclick = () => play(true);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => play(), 1500);
-  } catch { $('sum').textContent = '示範影片沒有載入成功，請重新整理。你仍然可以直接分析自己的影片。'; }
+  } catch { $('sum').textContent = 'The example didn’t load. Reload the page to see it. You can still analyse your own video.'; }
 })();

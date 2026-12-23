@@ -9,7 +9,7 @@ export class Cancelled extends Error { }
 
 let landmarker = null, loading = null;
 async function bytes(url, onBytes) {
-  const r = await fetch(url); if (!r.ok) throw new Error('下載分析模型失敗（' + r.status + '）');
+  const r = await fetch(url); if (!r.ok) throw new Error('model download failed (' + r.status + ')');
   if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); onBytes(b.length); return b; }
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (; ;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(value.length); }
@@ -38,7 +38,7 @@ export function loadModel(onMB) {
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
-// A video plus the user's rotation. Coordinates everywhere else are in the upright (rotated) picture.
+// A video plus the user’s rotation. Coordinates everywhere else are in the upright (rotated) picture.
 export class Source {
   static async open(file, rot = 0) {
     const v = document.createElement('video');
@@ -155,7 +155,7 @@ export async function analyseServe(src, scanned, win, opt, tick) {
   const near = scanned.samples.filter(s => s.p && s.t * slow >= a - .3 && s.t * slow <= b + .3).map(s => s.p), P = near.length ? near : [seed.p];
   const med = l => l.sort((x, y) => x - y)[l.length >> 1], body = Math.max(H, med(P.map(heightOf))), feet = med(P.map(p => Math.max(p[LAN][1], p[RAN][1]))), cx = med(P.map(p => hipOf(p)[0]));
   const rh = 2.5 * body, rw = rh * OUT_W / OUT_H, region = [cx - rw / 2, feet - 2.32 * body, rw, rh];
-  // the ball is about 1/26 of a person's height: scale so it is ~9 px wide
+  // the ball is about 1/26 of a person’s height: scale so it is ~9 px wide
   const k = Math.min(1, 236 / body), bw = Math.round(rw * k), bh = Math.round(rh * k), ball = new BallFinder(bw, bh, 236 * Math.min(1, body * k / 236) / 26);
   const [oc, ox] = cv(OUT_W, OUT_H), [, bx] = cv(bw, bh, { willReadFrequently: true });
   for (let f = 0; f < n; f++) {

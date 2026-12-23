@@ -43,10 +43,11 @@ export class Live {
   }
   stop() { this.dead = true; this.stream?.getTracks().forEach(t => t.stop()); this.v.srcObject = null; this.eye?.close(); this.ring = this.free = []; }
 
-  grab() {
+  // m = the browser's own time stamps: they stay right even when this thread is late
+  grab(m) {
     if (this.dead) return;
-    const again = () => this.grab(); this.v.requestVideoFrameCallback ? this.v.requestVideoFrameCallback(again) : setTimeout(again, 30);
-    const t = performance.now() / 1000; if (!this.region || this.hold || t - this.lastT < .024) return; this.lastT = t;
+    const again = (_, m) => this.grab(m); this.v.requestVideoFrameCallback ? this.v.requestVideoFrameCallback(again) : setTimeout(again, 30);
+    const t = (m?.captureTime ?? m?.presentationTime ?? performance.now()) / 1000; if (!this.region || this.hold || t - this.lastT < .024) return; this.lastT = t;
     while (this.ring.length && t - this.ring[0].t > KEEP) this.free.push(this.ring.shift());
     const s = this.free.pop() || (() => { const [c, x] = canvas(RW, RH); return { c, x }; })(); s.t = t; s.gen = this.gen;
     const k = RH / this.region[3]; s.x.setTransform(1, 0, 0, 1, 0, 0); s.x.fillStyle = '#10243f'; s.x.fillRect(0, 0, RW, RH); s.x.setTransform(k, 0, 0, k, -this.region[0] * k, -this.region[1] * k); s.x.drawImage(this.v, 0, 0); this.ring.push(s);
@@ -72,8 +73,8 @@ export class Live {
   }
   framing(p) {
     const h = this.v.videoHeight, H = this.H, b = boxOf(p);
-    if (H > .5 * h) return '手機再放遠一點'; if (H < .1 * h) return '再靠近手機一點';
-    if (b[3] > h * 1.01) return '腳沒有拍到，手機往後一點'; if (Math.max(p[LAN][1], p[RAN][1]) - 1.75 * H < 0) return '頭上再多留一點天空'; return '';
+    if (H > .5 * h) return 'Move the phone further back'; if (H < .1 * h) return 'Come closer to the phone';
+    if (b[3] > h * 1.01) return 'I can’t see your feet. Move the phone back'; if (Math.max(p[LAN][1], p[RAN][1]) - 1.75 * H < 0) return 'Leave more sky above your head'; return '';
   }
   async watch() {
     let p = null, lost = 9, up = null, seen = false, told = '';
@@ -97,7 +98,7 @@ export class Live {
   }
   async measure(tUp) {
     const R = this.ring.filter(s => s.gen === this.gen && s.t >= tUp - BEFORE && s.t <= tUp + AFTER); if (R.length < 25) return null;
-    const t0 = R[0].t, n = Math.floor((R[R.length - 1].t - t0) * FPS) + 1, area = this.region.slice(), F = []; let j = 0;
+    const gaps = R.slice(1).map((s, i) => [s.t, s.t - R[i].t]); const t0 = R[0].t, n = Math.floor((R[R.length - 1].t - t0) * FPS) + 1, area = this.region.slice(), F = []; let j = 0;
     for (let i = 0; i < n; i++) { const t = t0 + i / FPS; while (j < R.length - 1 && Math.abs(R[j + 1].t - t) <= Math.abs(R[j].t - t)) j++; F.push(R[j].c); }
     const H = this.H, poses = Array(n).fill(null); let last = this.anchor(area, H);
     const at = async (f, z = 1.85, dy = 0) => { const s = z * H, p = await this.eye.see(F[f], area, last[0] - s / 2, last[1] - s / 2 + dy * H, s); return p && conf(p) > .4 && heightOf(p) > .4 * H && heightOf(p) < 1.7 * H ? p : null; };
@@ -116,7 +117,12 @@ export class Live {
     for (const c of F) { bx.drawImage(c, 0, 0); bf.add(bx.getImageData(0, 0, RW, RH).data); } await wait(0);
     const cands = bf.finish().map(l => l.map(c => ({ x: area[0] + c.x * k, y: area[1] + c.y * k, w: c.w })));
     const cut = Math.max(0, keys.start - 12), frames = await Promise.all(F.slice(cut).map(c => new Promise(r => c.toBlob(r, 'image/jpeg', .8))));
-    return refit({ frames, poses: P.slice(cut), cands: cands.slice(cut), region: area, fps: FPS, t0: 0, slow: 1, heightM: this.o().heightM, live: true, id: 'l' + Math.random(), keys: { ...keys, start: keys.start - cut, trophy: keys.trophy - cut, contact: keys.contact - cut } });
+    const tc = t0 + keys.contact / FPS, gap = Math.max(0, ...gaps.filter(g => g[0] > tc - .5 && g[0] < tc + .12).map(g => g[1]));
+    if (gap > .1) return null;   // pictures were skipped during the swing: no number is better than a wrong one
+    const S = refit({ gap, frames, poses: P.slice(cut), cands: cands.slice(cut), region: area, fps: FPS, t0: 0, slow: 1, heightM: this.o().heightM, live: true, id: 'l' + Math.random(), keys: { ...keys, start: keys.start - cut, trophy: keys.trophy - cut, contact: keys.contact - cut } });
+    // the ball must fall the way gravity says, or its height cannot be trusted
+    if (S?.toss && (S.toss.curve < .75 || S.toss.curve > 1.3)) { S.toss = S.ball = null; S.cands = null; delete S.m.toss; delete S.m.contact; }
+    return S;
   }
   anchor(a, H) { return [a[0] + a[2] / 2, a[1] + 2.32 * H - .62 * H]; }
 }

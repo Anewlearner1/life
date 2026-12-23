@@ -5,30 +5,30 @@ export const BONES = [[5, 6], [11, 12], [5, 11], [6, 12], [5, 7], [7, 9], [6, 8]
 
 // Ranges are working rules of thumb, not published norms. lo/hi = reference range, min/max = scale of the drawn bar.
 export const SPEC = [
-  { k: 'knee', cueLow: '少蹲一點', cueHigh: '再蹲深一點', name: '膝蓋彎曲', at: '獎盃姿勢', unit: '°', lo: 105, hi: 150, min: 80, max: 180,
-    low: '蹲得太深，起跳時機容易慢。', high: '膝蓋幾乎沒彎，腿的力量沒用上。',
-    drill: '不拿球做獎盃姿勢，膝蓋彎到覺得大腿有出力，停 2 秒再蹬地跳起揮拍。10 次一組，做 3 組。' },
-  { k: 'elbow', cueLow: '手再伸直一點', cueHigh: '', name: '手肘伸直', at: '擊球', unit: '°', lo: 155, hi: 180, min: 110, max: 180,
-    low: '擊球時手臂還彎著，擊球點變低，也少了甩出去的速度。', high: '',
-    drill: '對著牆或圍網，站著把拍子舉到最高點輕碰固定位置，記住手臂伸直的感覺，再發 20 顆只求在最高點碰到球。' },
-  { k: 'contact', cueLow: '打高一點', cueHigh: '', name: '擊球點高度', at: '擊球', unit: ' m', d: 2, lo: 1.3, hi: 1.75, min: 1.1, max: 1.8, rel: true,
-    low: '擊球點偏低，過網的空間變小，不敢全力打。', high: '',
-    drill: '拋球後先用手在最高點把球接住（手臂伸直、不跳），連續 10 次接得到，再換成拍子。' },
-  { k: 'toss', cueLow: '拋高一點', cueHigh: '拋低一點', name: '拋球高度', at: '拋球', unit: ' cm', lo: 10, hi: 70, min: 0, max: 150,
-    low: '拋球太低，揮拍會趕。', high: '拋得太高，球落到擊球點時速度很快，時機難抓。',
-    drill: '在圍網上找一個比拍子伸直再高兩個拍面的標記，拋球只到那裡。只拋不打 20 次，再發 20 顆。' },
-  { k: 'tossarm', cueLow: '拋球手伸直往上送', cueHigh: '', name: '拋球手臂伸直', at: '拋球', unit: '°', lo: 150, hi: 180, min: 90, max: 180,
-    low: '拋球手彎著往上送，球的位置容易飄。', high: '',
-    drill: '手臂從大腿旁邊伸直往上抬，到眼睛高度才放手，放手後手繼續指著球。每天拋 30 顆，看能不能落在同一點。' },
-  { k: 'tilt', cueLow: '', cueHigh: '身體站穩一點', name: '身體傾斜', at: '擊球', unit: '°', lo: 0, hi: 35, min: 0, max: 60,
-    low: '', high: '身體倒得太多，重心不穩，球容易掛網。',
-    drill: '發球後單腳落地，停住 2 秒不晃。停不住就把拋球往身體上方收一點。' },
-  { k: 'jump', cueLow: '用腿往上蹬', cueHigh: '跳小一點', name: '起跳高度', at: '擊球', unit: ' cm', lo: 5, hi: 60, min: 0, max: 70,
-    low: '幾乎沒離地，腿的力量沒有傳上去。', high: '跳得很高，注意落地要穩。',
-    drill: '獎盃姿勢開始，用腿往上蹬去碰球，不要用手去拉。先不拿球跳 10 次，再發 10 顆。' },
-  { k: 'rhythm', cueLow: '慢一點，等球', cueHigh: '快一點，別停', name: '拋球到擊球', at: '節奏', unit: ' 秒', d: 2, lo: .9, hi: 1.8, min: .5, max: 2.4,
-    low: '動作太趕，身體還沒轉好就揮拍。', high: '拋球後等太久，力量會斷掉。',
-    drill: '每一球都用同樣的口令：「抬、蹲、打」。先求十球節奏一樣，再加速度。' },
+  { k: 'knee', cueLow: 'Bend less', cueHigh: 'Bend deeper', name: 'Knee bend', at: 'trophy', unit: '°', lo: 105, hi: 150, min: 80, max: 180,
+    low: 'Your knees bend too far, which can make you late off the ground.', high: 'Your knees barely bend, so your legs add no power.',
+    drill: 'Without a ball, get into the trophy position and bend until your thighs are working. Hold for 2 seconds, then push up and swing. 3 sets of 10.' },
+  { k: 'elbow', cueLow: 'Reach up straight', cueHigh: '', name: 'Elbow extension', at: 'contact', unit: '°', lo: 155, hi: 180, min: 110, max: 180,
+    low: 'Your arm is still bent at contact. That lowers the contact point and costs racket speed.', high: '',
+    drill: 'Stand by a fence and touch the highest spot your racket can reach, so you know how a straight arm feels. Then hit 20 serves with one aim: meet the ball at that height.' },
+  { k: 'contact', cueLow: 'Hit it higher', cueHigh: '', name: 'Contact height', at: 'contact', unit: ' m', d: 2, lo: 1.3, hi: 1.75, min: 1.1, max: 1.8, rel: true,
+    low: 'Your contact point is low. That leaves less room over the net, so it is harder to swing freely.', high: '',
+    drill: 'Toss, then catch the ball as high as you can with a straight arm and no jump. Once you catch 10 in a row, pick up the racket.' },
+  { k: 'toss', cueLow: 'Toss higher', cueHigh: 'Toss lower', name: 'Toss height', at: 'toss', unit: ' cm', lo: 10, hi: 70, min: 0, max: 150,
+    low: 'The toss is too low, so you have to rush the swing.', high: 'The toss is too high. The ball is dropping fast by the time you hit it, so timing is hard.',
+    drill: 'Reach up with your racket by a fence and pick a mark two racket heads above it. Toss only that high. Do 20 tosses without hitting, then 20 serves.' },
+  { k: 'tossarm', cueLow: 'Straighten your toss arm', cueHigh: '', name: 'Toss arm', at: 'toss', unit: '°', lo: 150, hi: 180, min: 90, max: 180,
+    low: 'Your toss arm bends on the way up, so the ball drifts.', high: '',
+    drill: 'Lift a straight arm from beside your thigh, let go at eye level and keep pointing at the ball. Toss 30 a day and see if they land on the same spot.' },
+  { k: 'tilt', cueLow: '', cueHigh: 'Stay balanced', name: 'Body lean', at: 'contact', unit: '°', lo: 0, hi: 35, min: 0, max: 60,
+    low: '', high: 'You lean so far that you lose balance, and the ball tends to go into the net.',
+    drill: 'Land on one foot after the serve and hold still for 2 seconds. If you can’t, bring the toss back towards your body.' },
+  { k: 'jump', cueLow: 'Push off harder', cueHigh: 'Jump less', name: 'Jump height', at: 'contact', unit: ' cm', lo: 5, hi: 60, min: 0, max: 70,
+    low: 'You barely leave the ground, so your leg drive doesn’t reach the ball.', high: 'You jump very high. Make sure you land in balance.',
+    drill: 'Start from the trophy position and push up to the ball with your legs, not your arm. Do 10 jumps without a ball, then 10 serves.' },
+  { k: 'rhythm', cueLow: 'Slow down', cueHigh: 'Speed up', name: 'Toss to contact', at: 'rhythm', unit: ' s', d: 2, lo: .9, hi: 1.8, min: .5, max: 2.4,
+    low: 'You rush, and swing before your body has turned.', high: 'You wait too long after the toss, and the momentum is lost.',
+    drill: 'Say the same words on every serve: lift, bend, hit. Get ten serves with the same rhythm before you add speed.' },
 ];
 
 export const angle = (a, b, c) => {
@@ -131,7 +131,7 @@ export function fitToss(cands, poses, keys, fps, heightM) {
     const a = pts[i], b = pts[j], dt = b[0] - a[0]; if (dt < 5) continue;
     const vx = (b[1] - a[1]) / dt; if (Math.abs(vx) > .012 * body) continue;
     const vy = (b[2] - a[2] - G * (b[0] ** 2 - a[0] ** 2) / 2) / dt, x0 = a[1] - vx * a[0], y0 = a[2] - vy * a[0] - G * a[0] ** 2 / 2;
-    // at contact the ball must be within a racket's reach above the hand, and be falling or near the top
+    // at contact the ball must be within a racket’s reach above the hand, and be falling or near the top
     const up = wr[1] - y0; if (up < .08 * body || up > .55 * body || Math.abs(x0 - wr[0]) > .4 * body || vy < -.01 * body) continue;
     const r = score(x0, vx, y0, vy, G);
     if (!best || r.s > best.s) best = { ...r, x0, vx, y0, vy };
@@ -141,13 +141,17 @@ export function fitToss(cands, poses, keys, fps, heightM) {
   const n = best.inl.length, m = best.inl.reduce((s, p) => s + p[0], 0) / n;
   const lin = v => { const a = best.inl.reduce((s, p) => s + v(p), 0) / n; const k = best.inl.reduce((s, p) => s + (p[0] - m) * (v(p) - a), 0) / best.inl.reduce((s, p) => s + (p[0] - m) ** 2, 0); return [a - k * m, k]; };
   const [x0, vx] = lin(p => p[1]), [y0, vy] = lin(p => p[2] - G * p[0] ** 2 / 2);
+  // how strongly the ball itself curves, compared with real gravity (1 = as expected): shows when timing or scale is off
+  const T = best.inl.map(p => p[0] - m), S2 = T.reduce((s, t) => s + t * t, 0) / n, S3 = T.reduce((s, t) => s + t ** 3, 0) / n, S4 = T.reduce((s, t) => s + t ** 4, 0) / n;
+  const Y = best.inl.map(p => p[2]), ym = Y.reduce((a, b) => a + b, 0) / n, C1 = T.reduce((s, t, i) => s + t * (Y[i] - ym), 0) / n, C2 = T.reduce((s, t, i) => s + (t * t - S2) * (Y[i] - ym), 0) / n;
+  const curve = 2 * (C2 - S3 / S2 * C1) / (S4 - S2 * S2 - S3 * S3 / S2) / G;
   const apexT = Math.max(start - c, Math.min(0, -vy / G)), at = t => [x0 + vx * t, y0 + vy * t + G * t * t / 2];
   const path = []; const t0 = Math.min(...best.inl.map(p => p[0]));
   for (let t = t0; t <= 0; t++) path.push([c + t, ...at(t).map(v => Math.round(v * 10) / 10)]);
-  return { path, apex: Math.round(c + apexT), apexY: at(apexT)[1], n, contactBall: at(0) };
+  return { path, apex: Math.round(c + apexT), apexY: at(apexT)[1], n, curve, contactBall: at(0) };
 }
 
-// All metrics for one serve. ball: {contactBall:[x,y], apexY} from fitToss or from the user's tap.
+// All metrics for one serve. ball: {contactBall:[x,y], apexY} from fitToss or from the user’s tap.
 export function measure(poses, keys, fps, heightM, ball) {
   const { start: r, trophy, contact: c, hit, body } = keys, mpp = heightM / body, pr = nearest(poses, r), pc = nearest(poses, c);
   if (!pr || !pc) return null;
@@ -170,7 +174,7 @@ export function measure(poses, keys, fps, heightM, ball) {
 }
 const nearest = (poses, f) => { for (let d = 0; d < 6; d++) { if (poses[f - d]) return poses[f - d]; if (poses[f + d]) return poses[f + d]; } return null; };
 
-// Compare with the reference ranges. Contact height scales with the player's height.
+// Compare with the reference ranges. Contact height scales with the player’s height.
 export function grade(m, heightM) {
   const rows = SPEC.map(s => {
     const f = s.rel ? heightM : 1, lo = s.lo * f, hi = s.hi * f, v = m[s.k];

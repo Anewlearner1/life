@@ -1,49 +1,49 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>下一球</title>
-<meta name="claude:search" content="網球發球的即時教練。把手機靠在圍網上打開相機，每發一球，畫面用特大字並開口說出下一球要改什麼，一次只練一件事，連續五球到位才換下一項。也能分析錄好的影片，看骨架、球路和兩球並排的慢動作回放。畫面只在自己的裝置上處理。藍色球場配網球黃。Live tennis serve coach, instant voice feedback, swing analyzer.">
+<title>Next ball</title>
+<meta name="claude:search" content="Hands-free tennis serve coach. Lean a phone on the fence, open the camera and serve: after each one it says out loud, and shows in huge type, the one thing to change next. One drill at a time until five in a row are right. It also analyses recorded video, with a skeleton, ball path and side-by-side slow-motion replay. Video stays on the device. Court blue with ball yellow. Also: swing analyzer, voice feedback, serve trainer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-<section class="court lead" aria-label="開始">
+<section class="court lead" aria-label="Start">
   <div class="wrap first">
     <div class="pitch">
-      <h1>下一球</h1>
-      <p class="big">手機靠在圍網上，你只管發球。每打完一球，它就開口告訴你下一球改什麼。</p>
-      <div class="btns"><button id="start" class="main go">開始練球</button><button id="open">用錄好的影片</button></div>
+      <h1>Next ball</h1>
+      <p class="big">Lean your phone on the fence and serve. After each one, it tells you out loud what to change on the next.</p>
+      <div class="btns"><button id="start" class="main go">Start practice</button><button id="open">Use a recorded video</button></div>
       <p id="lastrun" hidden></p>
-      <ul class="how"><li><b>不用碰手機</b>它自己認出你發球，大約幾秒後說結果。</li><li><b>一次只改一件事</b>連續五球到位，才換下一項。</li><li><b>畫面留在手機裡</b>不錄影存檔，也不上傳。</li></ul>
+      <ul class="how"><li><b>Hands-free</b>It spots each serve itself and answers a few seconds later.</li><li><b>One fix at a time</b>Five in a row on target, then it moves on.</li><li><b>Stays on your phone</b>Nothing is saved or uploaded.</li></ul>
     </div>
-    <div class="phone"><div id="ex" class="cs"></div><p class="cap"><button id="explay">聽它怎麼說</button><span>示範：真實練習的兩顆發球</span></p></div>
+    <div class="phone"><div id="ex" class="cs"></div><p class="cap"><button id="explay">Hear it coach</button><span>Example: two real practice serves</span></p></div>
   </div>
 </section>
-<section class="court hero" id="replay" aria-label="發球回放">
-  <div class="wrap"><h2>每一球都能倒回去看</h2></div>
+<section class="court hero" id="replay" aria-label="Serve replay">
+  <div class="wrap"><h2>Replay every serve</h2></div>
   <div class="wrap play">
     <div class="stagebox">
-      <div class="chips" id="chips" role="group" aria-label="選擇發球"></div>
-      <div id="stage" tabindex="0" role="group" aria-label="回放畫面。左右鍵逐格，空白鍵播放">
-        <figure><canvas id="cA" role="img" aria-label="發球畫面與骨架"></canvas><figcaption id="nA"></figcaption></figure>
-        <figure id="fB" hidden><canvas id="cB" role="img" aria-label="對照的發球"></canvas><figcaption id="nB"></figcaption></figure>
+      <div class="chips" id="chips" role="group" aria-label="Choose a serve"></div>
+      <div id="stage" tabindex="0" role="group" aria-label="Replay. Left and right arrows step, space plays">
+        <figure><canvas id="cA" role="img" aria-label="Serve with skeleton"></canvas><figcaption id="nA"></figcaption></figure>
+        <figure id="fB" hidden><canvas id="cB" role="img" aria-label="Serve to compare"></canvas><figcaption id="nB"></figcaption></figure>
         <p id="hint" hidden></p>
       </div>
       <div class="time">
-        <input type="range" id="scrub" min="0" max="100" value="0" aria-label="時間">
+        <input type="range" id="scrub" min="0" max="100" value="0" aria-label="Time">
         <div class="phases" id="phases"></div>
       </div>
       <div class="ctl">
-        <button id="prev" aria-label="上一格"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7z"/></svg></button>
-        <button id="play" class="big" aria-label="播放"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
-        <button id="next" aria-label="下一格"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z"/></svg></button>
-        <div class="seg" id="speed" role="group" aria-label="播放速度"><button data-v=".15">極慢</button><button data-v=".4" aria-pressed="true">慢</button><button data-v="1">原速</button></div>
-        <div class="seg tog"><button id="tB" aria-pressed="true">骨架</button><button id="tP" aria-pressed="true">球路</button><button id="tC" aria-pressed="false">兩球並排</button></div>
+        <button id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7z"/></svg></button>
+        <button id="play" class="big" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+        <button id="next" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z"/></svg></button>
+        <div class="seg" id="speed" role="group" aria-label="Playback speed"><button data-v=".15">Slowest</button><button data-v=".4" aria-pressed="true">Slow</button><button data-v="1">Real time</button></div>
+        <div class="seg tog"><button id="tB" aria-pressed="true">Skeleton</button><button id="tP" aria-pressed="true">Ball path</button><button id="tC" aria-pressed="false">Side by side</button></div>
       </div>
-      <p class="tip">在畫面上左右滑，也能一格一格看。</p>
+      <p class="tip">Swipe left or right on the picture to step through it.</p>
     </div>
     <div class="side">
       <div id="focus"></div>
@@ -56,20 +56,20 @@
 <section class="paper">
   <div class="wrap two">
     <div>
-      <h2>抓錯了，自己改</h2>
-      <p>電腦偶爾會把擊球抓早或抓晚一格。先把畫面停在對的那一格，再按下面的按鈕，數字會馬上重算。</p>
+      <h2>Wrong frame? Fix it</h2>
+      <p>Contact is sometimes picked a frame early or late. Stop on the right frame, press a button below, and the numbers update at once.</p>
       <div class="btns" id="fix">
-        <button data-k="start">這格開始拋球</button><button data-k="trophy">這格是獎盃姿勢</button><button data-k="apex">這格球最高</button><button data-k="contact">這格擊球</button>
-        <button id="tapball">在畫面上點出球</button><button id="undo" disabled>還原</button>
+        <button data-k="start">Toss starts here</button><button data-k="trophy">Trophy is here</button><button data-k="apex">Ball peaks here</button><button data-k="contact">Contact is here</button>
+        <button id="tapball">Mark the ball</button><button id="undo" disabled>Undo</button>
       </div>
       <p id="fixmsg" class="note" role="status"></p>
-      <label class="line" for="height">球員身高 <span><input id="height" type="number" inputmode="numeric" min="100" max="220" value="175"> 公分</span></label>
-      <p class="note">高度都是用身高換算的，身高填錯，公分數就會跟著錯。</p>
+      <label class="line" for="height">Player height <span><input id="height" type="number" inputmode="numeric" min="100" max="220" value="175"> cm</span></label>
+      <p class="note">Every height is scaled from this, so a wrong value makes the centimetres wrong too.</p>
     </div>
     <div>
-      <h2>把結果帶走</h2>
+      <h2>Take the result with you</h2>
       <p id="textout" class="out"></p>
-      <div class="btns"><button id="copy">複製文字</button><button id="save" hidden>存成圖片</button></div>
+      <div class="btns"><button id="copy">Copy text</button><button id="save" hidden>Save as picture</button></div>
       <p id="outmsg" class="note" role="status"></p>
     </div>
   </div>
@@ -77,47 +77,47 @@
 
 <section class="court2" id="speedsec">
   <div class="wrap">
-    <h2>離 200 公里還有多遠</h2>
+    <h2>How far to 200 km/h</h2>
     <div id="bars"></div>
     <div class="two">
       <p id="speednote"></p>
-      <div><button id="measure" class="main">量這一球的球速</button></div>
+      <div><button id="measure" class="main">Measure this serve</button></div>
     </div>
   </div>
 </section>
 
 <section class="paper">
   <div class="wrap">
-    <h2>手機這樣擺</h2>
-    <svg id="howto" viewBox="0 0 900 300" role="img" aria-label="手機放在底線後方約六公尺，腰部高度，畫面上方留一個人高的空間"></svg>
+    <h2>Where to put the phone</h2>
+    <svg id="howto" viewBox="0 0 900 300" role="img" aria-label="Phone about six metres behind the baseline at waist height, with one body height of space above the player"></svg>
     <ul class="tips">
-      <li><b>頭上要留空。</b>球會拋到三公尺以上，球員大約占畫面高度的三分之一就好。</li>
-      <li><b>手機固定不動。</b>靠在圍網或腳架上，不要一邊拍一邊跟著移動。</li>
-      <li><b>聲音開大。</b>接藍牙喇叭或戴一邊耳機，在底線也聽得到。</li>
-      <li><b>光線要夠。</b>太暗時手會糊掉，手肘角度就不準。</li>
+      <li><b>Leave space above.</b>The toss goes over three metres high, so the player should fill about a third of the picture.</li>
+      <li><b>Keep the phone still.</b>Lean it on the fence or use a tripod. Don’t follow the player.</li>
+      <li><b>Turn the sound up.</b>A Bluetooth speaker or one earbud lets you hear it from the baseline.</li>
+      <li><b>Use good light.</b>In the dark a fast arm blurs, and the elbow angle is unreliable.</li>
     </ul>
   </div>
 </section>
 
 <section class="paper last">
   <div class="wrap faq">
-    <h2>遇到問題的時候</h2>
-    <details><summary>按了開始，相機沒有打開</summary><p>Claude App 裡的網頁不能用相機。請用手機的 Safari 或 Chrome 打開 claude.ai，再開這一頁。第一次會問你要不要允許相機，允許後頁面會重新整理，再按一次開始。真的不行，就用手機錄影，再按「用錄好的影片」。</p></details>
-    <details><summary>發完球，它沒有反應</summary><p>它要看到你一隻手舉高拋球、另一隻手揮過頭，才算一顆發球。先確認畫面裡看得到全身，頭上也有空間。結果要等幾秒才出來，舊手機會更久，等它說完再發下一球。</p></details>
-    <details><summary>影片打不開，或畫面全黑</summary><p>iPhone 預設拍的是 HEVC 格式，有些電腦的 Chrome 或 Firefox 播不出來。用 iPhone 或 Mac 的 Safari 打開這一頁通常就可以。以後想避免，到 iPhone「設定 → 相機 → 格式」選「最相容」。</p></details>
-    <details><summary>影片很大，要等很久嗎？</summary><p>檔案大小沒有限制，因為影片不會上傳。時間花在分析：先把範圍拉到有發球的那一段，會快很多。第一次使用要下載約 21 MB 的分析模型，建議連 Wi-Fi。</p></details>
-    <details><summary>影片會不會被別人看到？</summary><p>不會傳出去。讀影片、找骨架、算數字都在你的手機或電腦上做，關掉這一頁就沒了。想留下來，請用上面的「複製文字」或「存成圖片」。</p></details>
-    <details><summary>場上有好幾個人</summary><p>選好影片後，在畫面上點一下要分析的人。點不到就用手指在他身上拉一個框。</p></details>
-    <details><summary>說找不到發球</summary><p>網頁是靠「一隻手舉過頭停一下」來認出拋球。人太小、被擋住，或影片是慢動作卻沒選慢動作，都可能漏掉。這時可以自己拉到擊球那一格，按「就是這一格擊球」。</p></details>
-    <details><summary>這些數字有多準？</summary><p>角度是從平面畫面量的，誤差大約 10 度；從正後方拍，手肘和膝蓋會看起來比實際直。高度靠身高換算，球員往前跳會有幾公分到十幾公分的差。參考範圍是一般教學的經驗值，不是醫學或職業標準。拿同一個角度拍的影片前後比較，最有用。手肘或肩膀會痛，先停下來找專業的人看。</p></details>
+    <h2>If something goes wrong</h2>
+    <details><summary>I pressed start and the camera didn’t open</summary><p>Pages inside the Claude app can’t use the camera. Open claude.ai in Safari or Chrome on your phone and open this page there. The first time, you are asked to allow the camera. The page then reloads, and you press start again. If it still won’t open, film with your phone and press “Use a recorded video”.</p></details>
+    <details><summary>I served and nothing happened</summary><p>It counts a serve when it sees one arm go up for the toss and the other swing overhead. Check that your whole body is in the picture with space above. The answer takes a few seconds, longer on an old phone, so wait for it before the next serve.</p></details>
+    <details><summary>The video won’t open, or it is black</summary><p>iPhones film in HEVC by default, which Chrome or Firefox can’t play on some computers. Opening this page in Safari on an iPhone or Mac usually works. To avoid it in future, choose Settings → Camera → Formats → Most Compatible on the iPhone.</p></details>
+    <details><summary>My video is large. Will it take long?</summary><p>There is no size limit, because the video isn’t uploaded. The time goes into the analysis, so trim to the part with serves and it will be much faster. The first use downloads a model of about 21 MB, so Wi-Fi helps.</p></details>
+    <details><summary>Can anyone else see my video?</summary><p>No, it isn’t sent anywhere. Everything happens on your phone or computer and is gone when you close the page. To keep a result, use “Copy text” or “Save as picture” above.</p></details>
+    <details><summary>There are several people on court</summary><p>After choosing a video, tap the person to analyse. If that doesn’t work, drag a box around them.</p></details>
+    <details><summary>It says no serve was found</summary><p>It recognises a toss by an arm held overhead for a moment. It can miss one if the player is very small or hidden, or if a slow-motion clip isn’t set as slow motion. You can then drag to the contact frame yourself and press “This is contact”.</p></details>
+    <details><summary>How accurate are the numbers?</summary><p>Angles are measured from a flat picture and are off by about 10 degrees. Filmed from directly behind, elbows and knees look straighter than they are. Heights are scaled from your own height, and jumping forward can shift them by several centimetres or more. The reference ranges are coaching rules of thumb, not medical or professional standards. Comparing clips filmed from the same angle is the most useful. If your elbow or shoulder hurts, stop and see a professional.</p></details>
   </div>
 </section>
 </main>
 
 <dialog id="dlg" aria-labelledby="dt">
-  <div class="dhead"><h2 id="dt">分析我的影片</h2><button id="dclose" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
+  <div class="dhead"><h2 id="dt">Analyse my video</h2><button id="dclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
   <div id="s1">
-    <label class="drop" id="drop" for="file"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#dcf04a"/><path d="M10 9.500a26 26 0 0 1 0 37M46 9.500a26 26 0 0 0 0 37" fill="none" stroke="#fff" stroke-width="3"/><path d="M28 40V18M19 26l9-9 9 9" fill="none" stroke="#12294c" stroke-width="4"/></svg><b>選一段發球影片</b><span>點這裡挑選，或把檔案拖進來。影片留在你的裝置上，不會上傳。</span><input id="file" type="file" accept="video/*,.mov,.mp4,.m4v,.webm"></label>
+    <label class="drop" id="drop" for="file"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#dcf04a"/><path d="M10 9.500a26 26 0 0 1 0 37M46 9.500a26 26 0 0 0 0 37" fill="none" stroke="#fff" stroke-width="3"/><path d="M28 40V18M19 26l9-9 9 9" fill="none" stroke="#12294c" stroke-width="4"/></svg><b>Choose a serve video</b><span>Click to choose, or drop a file here. It stays on your device and isn’t uploaded.</span><input id="file" type="file" accept="video/*,.mov,.mp4,.m4v,.webm"></label>
     <p class="err" id="e1" role="alert" hidden></p>
   </div>
   <div id="s2" hidden>
@@ -125,15 +125,15 @@
       <div class="pv"><canvas id="pv"></canvas><p id="pvmsg" role="status"></p></div>
       <div class="set">
         <p class="err" id="e2" role="alert" hidden></p>
-        <label for="t0">從 <output id="o0"></output></label><input type="range" id="t0" min="0" step="0.01">
-        <label for="t1">到 <output id="o1"></output></label><input type="range" id="t1" min="0" step="0.01">
-        <div class="btns"><button id="rot">轉正畫面</button><button id="repick">換一段影片</button></div>
-        <label class="line" for="h2">身高 <span><input id="h2" type="number" inputmode="numeric" min="100" max="220" value="175"> 公分</span></label>
-        <label class="line" for="hand">持拍手 <select id="hand"><option value="auto">自動判斷</option><option value="R">右手</option><option value="L">左手</option></select></label>
-        <label class="line" for="slow">影片速度 <select id="slow"><option value="1">一般</option><option value="2">慢 2 倍</option><option value="4">慢 4 倍</option><option value="8">慢 8 倍</option></select></label>
-        <p class="note">拍的時候用了「慢動作」，播放起來也是慢的，才需要改影片速度。</p>
-        <button id="go" class="main wide" disabled>開始分析</button>
-        <button id="manual" class="wide" hidden>就是這一格擊球</button>
+        <label for="t0">From <output id="o0"></output></label><input type="range" id="t0" min="0" step="0.01">
+        <label for="t1">To <output id="o1"></output></label><input type="range" id="t1" min="0" step="0.01">
+        <div class="btns"><button id="rot">Rotate</button><button id="repick">Choose another</button></div>
+        <label class="line" for="h2">Height <span><input id="h2" type="number" inputmode="numeric" min="100" max="220" value="175"> cm</span></label>
+        <label class="line" for="hand">Racket hand <select id="hand"><option value="auto">Detect</option><option value="R">Right</option><option value="L">Left</option></select></label>
+        <label class="line" for="slow">Video speed <select id="slow"><option value="1">Normal</option><option value="2">2× slower</option><option value="4">4× slower</option><option value="8">8× slower</option></select></label>
+        <p class="note">Change this only if you filmed in slow motion and the clip plays slowly.</p>
+        <button id="go" class="main wide" disabled>Analyse</button>
+        <button id="manual" class="wide" hidden>This is contact</button>
         <p class="note" id="est"></p>
       </div>
     </div>
@@ -141,34 +141,34 @@
   <div id="s3" hidden>
     <div class="prep"><div class="pv"><canvas id="lv"></canvas></div>
       <div class="set"><p id="ptext" class="ptext" role="status"></p><progress id="bar" max="1" value="0"></progress><p id="pleft" class="note"></p>
-        <p class="note">分析時請停在這個畫面，切到別的 App 會暫停。</p><button id="cancel" class="wide">取消</button></div></div>
+        <p class="note">Keep this page open. Switching to another app pauses the analysis.</p><button id="cancel" class="wide">Cancel</button></div></div>
   </div>
   <div id="s4" hidden>
     <div class="prep"><div class="pv"><canvas id="bv"></canvas></div>
-      <div class="set"><p>拉到球<b>第一次落地</b>的那一格。畫面從擊球開始。</p>
-        <input type="range" id="bt" min="0" step="1" value="0" aria-label="擊球後第幾格">
-        <div class="btns"><button id="bm">前一格</button><button id="bp">後一格</button></div>
-        <label class="line" for="dist">落地位置 <select id="dist"><option value="18">發球線附近</option><option value="16">發球區中間</option><option value="14">靠近網子</option></select></label>
+      <div class="set"><p>Drag to the frame where the ball <b>first lands</b>. It starts at contact.</p>
+        <input type="range" id="bt" min="0" step="1" value="0" aria-label="Frames after contact">
+        <div class="btns"><button id="bm">Back a frame</button><button id="bp">Forward a frame</button></div>
+        <label class="line" for="dist">Landed <select id="dist"><option value="18">Near the service line</option><option value="16">Middle of the box</option><option value="14">Close to the net</option></select></label>
         <p class="ptext" id="bres" role="status"></p><p class="note" id="berr"></p>
-        <button id="bok" class="main wide">記下這個球速</button></div></div>
+        <button id="bok" class="main wide">Save this speed</button></div></div>
   </div>
 </dialog>
-<dialog id="live" aria-label="練球">
+<dialog id="live" aria-label="Practice">
   <div id="lset">
-    <div class="dhead"><h2>開始練球</h2><button data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
+    <div class="dhead"><h2>Start practice</h2><button data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div>
     <div class="pad">
-      <label class="line" for="what">今天練什麼 <select id="what"></select></label>
-      <label class="line" for="lh">身高 <span><input id="lh" type="number" inputmode="numeric" min="100" max="220" value="175"> 公分</span></label>
-      <label class="line" for="lhand">持拍手 <select id="lhand"><option value="auto">自動判斷</option><option value="R">右手</option><option value="L">左手</option></select></label>
-      <label class="line" for="lsound">說出結果 <input id="lsound" type="checkbox" checked></label>
-      <p class="note">手機放在你後方約 6 公尺、腰的高度，畫面要拍到全身，頭上留一個人高。把自動鎖定關掉，音量開大。第一次要下載約 21 MB，先在有 Wi-Fi 的地方開一次比較快。</p>
+      <label class="line" for="what">Work on <select id="what"></select></label>
+      <label class="line" for="lh">Height <span><input id="lh" type="number" inputmode="numeric" min="100" max="220" value="175"> cm</span></label>
+      <label class="line" for="lhand">Racket hand <select id="lhand"><option value="auto">Detect</option><option value="R">Right</option><option value="L">Left</option></select></label>
+      <label class="line" for="lsound">Say results out loud <input id="lsound" type="checkbox" checked></label>
+      <p class="note">Put the phone about 6 m behind you at waist height, with your whole body in view and one body height of space above. Turn off auto-lock and turn the volume up. The first use downloads about 21 MB, so open it once on Wi-Fi beforehand.</p>
       <p id="lhint" class="ptext" role="status"></p>
-      <button id="lgo" class="main wide">打開相機，開始</button>
+      <button id="lgo" class="main wide">Open camera and start</button>
     </div>
   </div>
-  <div id="lrun" hidden><div id="lscr" class="cs" aria-live="polite"></div><div class="lbar"><span id="lcount"></span><button id="lend">結束</button></div></div>
-  <div id="lno" hidden><div class="dhead"><h2>相機打不開</h2><button data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div><div class="pad"><p id="lwhy" role="alert"></p><p>也可以先用手機錄影，再讓它分析，看到的內容一樣。</p><div class="btns"><button id="lretry">再試一次</button><button id="lfile" class="main">用錄好的影片</button></div></div></div>
-  <div id="lsum" hidden><div class="dhead"><h2 id="sumt"></h2><button data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div><div class="pad"><p id="sumn"></p><p id="sumx"></p><div id="sumd" class="dots"></div><p><b>回家可以練：</b><span id="sumdrill"></span></p><div class="btns"><button id="sumsee" class="main">看每一球的回放</button><button id="sumagain">再練一輪</button></div></div></div>
+  <div id="lrun" hidden><div id="lscr" class="cs" aria-live="polite"></div><div class="lbar"><span id="lcount"></span><button id="lend">End</button></div></div>
+  <div id="lno" hidden><div class="dhead"><h2>The camera won’t open</h2><button data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div><div class="pad"><p id="lwhy" role="alert"></p><p>You can also film with your phone and analyse the recording. You get the same numbers.</p><div class="btns"><button id="lretry">Try again</button><button id="lfile" class="main">Use a recorded video</button></div></div></div>
+  <div id="lsum" hidden><div class="dhead"><h2 id="sumt"></h2><button data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div><div class="pad"><p id="sumn"></p><p id="sumx"></p><div id="sumd" class="dots"></div><p><b>Practise at home: </b><span id="sumdrill"></span></p><div class="btns"><button id="sumsee" class="main">Replay each serve</button><button id="sumagain">Practise again</button></div></div></div>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>
