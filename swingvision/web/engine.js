@@ -194,6 +194,22 @@ export function refit(S) {
   return S.m ? S : null;
 }
 
+// 3D joints (metres) at a few replay frames, used to compare serves filmed from different angles.
+export async function joints3(S, list) {
+  const lm = await loadModel(), out = [], [c, x] = cv(384, 384), [, rx, ry, rw] = [0, ...S.region];
+  for (const f of list) {
+    const p = S.poses[f], b = S.frames[f]; if (!p || !b) continue; const im = await createImageBitmap(b), k = im.width / rw, q = boxOf(p), cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2, body = S.keys.body;
+    for (const [z, dy] of [[1.6, -.05], [1.85, -.1], [2.1, 0]]) {
+      const s = z * body; x.fillStyle = '#777'; x.fillRect(0, 0, 384, 384); x.drawImage(im, (cx - s / 2 - rx) * k, (cy - s / 2 + dy * body - ry) * k, s * k, s * k, 0, 0, 384, 384);
+      const r = lm.detect(c), L = r.landmarks[0], G = r.worldLandmarks[0]; if (!L) continue;
+      const P = COCO.map(i => [cx - s / 2 + L[i].x * s, cy - s / 2 + dy * body + L[i].y * s]), off = i => Math.hypot(P[i][0] - p[i][0], P[i][1] - p[i][1]), J = [5, 6, 11, 12, 13, 14, 15, 16];
+      const Q = COCO.map(i => [G[i].x, G[i].y, G[i].z]), d = J.reduce((a, i) => a + off(i), 0) / J.length; if (d < .16 * body) out.push(Q);
+    }
+    im.close(); await wait(0);
+  }
+  return out;
+}
+
 // Yellow-green or simply moving blobs of ball size. Stores 7-bit green + 1 colour bit per pixel.
 export class BallFinder {
   constructor(w, h, d) { this.w = w; this.h = h; this.area = Math.PI * d * d / 4; this.f = []; }

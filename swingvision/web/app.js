@@ -1,6 +1,7 @@
 import { SPEC, BONES, angle, grade, hipOf, heightOf, completeKeys, serveSpeed, bounceTime } from './core.js';
 import * as E from './engine.js';
 import { SITE, setup, example } from './coach.js';
+import { setupMatch, hero } from './match.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const store = { get(k, d) { try { return localStorage.getItem('serve-' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('serve-' + k, v); } catch { } } };
@@ -97,7 +98,7 @@ function report() {
   const S = A(), g = S.g = grade(S.m, S.heightM), w = worst(g); for (const s of st.list) s.g ||= grade(s.m, s.heightM);
   const same = w && st.list.length > 1 ? st.list.filter(s => s.g.rows.find(r => r.k === w.k).ok === false).length : 0;
   const missing = g.rows.some(r => r.v == null);
-  $('focus').innerHTML = w ? `<b class="t">Fix this first: ${w.name.toLowerCase()}</b><span class="big">${fmt(w)}<small>${w.unit}</small></span><p>${w.k === 'toss' ? 'This is how far the ball rises above your contact point. The reference range is 10–70 cm. ' : ''}${w.tip}${same > 1 ? (same === st.list.length ? (same === 2 ? ' Both serves show it.' : ` All ${same} serves show it.`) : ` ${same} of ${st.list.length} serves show it.`) : ''}</p><p><b>Drill:</b> ${w.drill}</p>`
+  $('focus').innerHTML = w ? `<b class="t">Furthest from the usual range: ${w.name.toLowerCase()}</b><span class="big">${fmt(w)}<small>${w.unit}</small></span><p>${w.k === 'toss' ? 'This is how far the ball rises above your contact point. The reference range is 10–70 cm. ' : ''}${w.tip}${same > 1 ? (same === st.list.length ? (same === 2 ? ' Both serves show it.' : ` All ${same} serves show it.`) : ` ${same} of ${st.list.length} serves show it.`) : ''}</p><p><b>Drill:</b> ${w.drill}</p>`
     : missing ? '<b class="t">The ball was not found</b><p>So contact height and toss height are missing. Stop on the contact frame and press “Mark the ball” to add them.</p>'
       : '<b class="t">All eight are in range</b><p>Your motion is steady enough to add speed.</p><p><b>Drill:</b> keep the toss and rhythm the same and hit ten serves, building from 60% effort to full. Film it again and see which number slips first.</p>';
   let u = ''; if (st.list.length > 2) { const sp = SPEC.map(s => { const v = st.list.map(q => q.m[s.k]).filter(n => n != null); return { s, d: v.length > 2 ? (Math.max(...v) - Math.min(...v)) / (g.rows.find(r => r.k === s.k).hi - g.rows.find(r => r.k === s.k).lo) : 0 }; }).sort((a, b) => b.d - a.d)[0]; if (sp.d > .3) u = ` Least consistent across ${st.list.length} serves: ${sp.s.name.toLowerCase()}.`; }
@@ -124,7 +125,7 @@ function show(i, f) {
   if (i !== st.cur) { st.other = st.cur; st.cur = i; } const S = A();
   $('scrub').max = S.frames.length - 1; const n = S.frames.length - 1, q = v => (v / n * 100).toFixed(1) + '%', { start: a, trophy: b, contact: c } = S.keys, t = v => `#fff calc(${q(v)} - 1.5px) calc(${q(v)} + 1.5px)`;
   $('scrub').style.setProperty('--track', `linear-gradient(90deg,#ffffff40 ${q(a)},${t(a)},#8fbcf5 ${q(a)} ${q(b)},${t(b)},#8fbcf5 ${q(b)} ${q(c)},${t(c)},#ffffff40 ${q(c)})`);
-  st.f = f ?? S.keys.contact; report(); chips(); speedSec(); render(); prefetch(S);
+  st.f = f ?? S.keys.contact; report(); chips(); speedSec(); render(); prefetch(S); match.show(S);
 }
 function use(list, i = 0) { st.list = list; st.cur = i; st.other = list.length > 1 ? (i ? i - 1 : 1) : i; if (list.length < 2) { st.cmp = false; $('tC').setAttribute('aria-pressed', false); } st.sel = null; for (const s of list) s.g = grade(s.m, s.heightM); $('height').value = Math.round(list[i].heightM * 100); show(i); }
 const prefetch = S => { if (S.packUrl) unpack(S).catch(() => { }); };
@@ -181,7 +182,7 @@ $('height').onchange = () => { $('height').value = Math.round(height() * 100); s
 /* ---------- take away ---------- */
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(summary(A())); $('outmsg').textContent = 'Copied.'; } catch { $('outmsg').textContent = 'Copying isn’t available here. Press and hold the text above to select it.'; } };
 let downloads = null;
-(async () => { try { downloads = await window.claude?.use?.('downloads'); } catch { } if (!downloads && SITE) downloads = { save: saveFile }; if (downloads) $('save').hidden = false; })();
+(async () => { try { downloads = await window.claude?.use?.('downloads'); } catch { } if (!downloads && SITE) downloads = { save: saveFile }; if (downloads) $('save').hidden = $('msave').hidden = false; })();
 // on a phone the share sheet can put the picture in Photos; elsewhere it is a normal download
 async function saveFile({ filename, data }) {
   const f = new File([data], filename, { type: data.type });
@@ -275,7 +276,7 @@ async function run(contact) {
       for (let i = 0; i < T.length; i++) { $('ptext').textContent = `Found ${T.length} serve${T.length > 1 ? 's' : ''}, analysing number ${i + 1}`; await one(sc, { from: Math.max(from, T[i].from - .9 * o.slow), to: Math.min(to, T[i].to + o.slow) }); }
     }
   } catch (e) { if (!(e instanceof E.Cancelled)) fail = e; }
-  if (done.length) { const at = st.mine.length; st.mine.push(...done); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); dlg.close(); use(st.mine, at); $('fixmsg').textContent = ''; $('replay').scrollIntoView(); return; }
+  if (done.length) { const at = st.mine.length; st.mine.push(...done); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); dlg.close(); use(st.mine, at); $('fixmsg').textContent = ''; $('match').scrollIntoView(); return; }
   panel(2); await showAt(own.tp).catch(() => { }); ready();
   if (own.stop) return; if (fail) return err('e2', why(fail));
   manual(true); ready(); $('manual').disabled = !own.person;
@@ -316,10 +317,14 @@ document.fonts?.ready.then(render);
 /* ---------- live practice hands its serves to the replay ---------- */
 setup({ store, pause: () => A() && setPlay(false), pickFile: () => $('open').click(), takeServes(L) { const at = st.mine.length; st.mine.push(...L); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); use(st.mine, Math.min(at, st.mine.length - 1)); } });
 
+/* ---------- how close is it ---------- */
+const match = setupMatch({ current: A, bitmap, joints3: E.joints3, saveFile: f => downloads.save(f), practise: k => { $('start').click(); $('what').value = k; } });
+hero($('fig'), $('figplay')); $('start2').onclick = () => $('start').click();
+
 /* ---------- start with the demo ---------- */
 (async () => {
   try {
-    const L = await Promise.all([1, 2].map(async i => { const [S, first] = await Promise.all([fetch(`demo/serve${i}.json`).then(r => r.json()), fetch(`demo/serve${i}-first.jpg`).then(r => r.blob())]); S.id = 'd' + i; S.label = `Serve ${i}`; S.kmh = [118, 95][i - 1]; S.frames = Array(S.n).fill(null); S.frames[S.keys.contact] = first; S.packUrl = `demo/serve${i}-frames.json`; return E.refit(S); }));
+    const L = await Promise.all([1, 2].map(async i => { const [S, first] = await Promise.all([fetch(`demo/serve${i}.json`).then(r => r.json()), fetch(`demo/serve${i}-first.jpg`).then(r => r.blob())]); S.id = 'd' + i; S.label = `Serve ${i}`; S.kmh = [118, 95][i - 1]; S.frames = Array(S.n).fill(null); S.frames[S.keys.contact] = first; S.packUrl = `demo/serve${i}-frames.json`; S.pre = [{ knee: 143, tilt: 28 }, { knee: 126, tilt: 31 }][i - 1]; return E.refit(S); }));
     st.demo = L; if (!st.mine.length) use(L, 1);
     const play = example($('ex'), L, paint, () => Promise.all(L.map(unpack))); $('explay').onclick = () => play(true);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => play(), 1500);

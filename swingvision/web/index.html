@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Next ball</title>
-<meta name="claude:search" content="Hands-free tennis serve coach. Lean a phone on the fence, open the camera and serve: after each one it says out loud, and shows in huge type, the one thing to change next. One drill at a time until five in a row are right. It also analyses recorded video, with a skeleton, ball path and side-by-side slow-motion replay. Video stays on the device. Court blue with ball yellow. Also: swing analyzer, voice feedback, serve trainer.">
+<meta name="claude:search" content="Compare your tennis serve with a top player's style: a match percentage, the style drawn over your own frames, and the one thing to copy next. Also a hands-free serve coach. Lean a phone on the fence, open the camera and serve: after each one it says out loud, and shows in huge type, the one thing to change next. One drill at a time until five in a row are right. It also analyses recorded video, with a skeleton, ball path and side-by-side slow-motion replay. Video stays on the device. Court blue with ball yellow. Also: swing analyzer, voice feedback, serve trainer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Lean your phone on the fence and serve. After each one, it tells you out loud what to change on the next. Free, and your video stays on your phone.">
+<meta name="description" content="Film one serve. See how close it is to a top player’s, and the one thing to copy next. Free, and your video stays on your phone.">
 <meta name="theme-color" content="#1d5fbd">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Next ball: a serve coach that talks">
-<meta property="og:description" content="Lean your phone on the fence and serve. After each one, it tells you out loud what to change on the next. Free, and your video stays on your phone.">
+<meta property="og:title" content="Serve like your idol: Next ball">
+<meta property="og:description" content="Film one serve. See how close it is to a top player’s, and the one thing to copy next. Free, and your video stays on your phone.">
 <meta property="og:url" content="https://anewlearner1.github.io/life/swingvision/web/">
 <meta property="og:image" content="https://anewlearner1.github.io/life/swingvision/web/icons/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -24,20 +24,34 @@
 <section class="court lead" aria-label="Start">
   <div class="wrap first">
     <div class="pitch">
-      <h1>Next ball</h1>
-      <p class="big">Lean your phone on the fence and serve. After each one, it tells you out loud what to change on the next.</p>
-      <div class="btns"><button id="start" class="main go">Start practice</button><button id="open">Use a recorded video</button></div>
-      <p id="lastrun" hidden></p>
-      <ul class="how"><li><b>Hands-free</b>It spots each serve itself and answers a few seconds later.</li><li><b>One fix at a time</b>Five in a row on target, then it moves on.</li><li><b>Stays on your phone</b>Nothing is saved or uploaded.</li></ul>
+      <p class="brand">Next ball</p>
+      <h1>Serve like your idol</h1>
+      <p class="big">Film one serve. See how close it is to a top player’s, and the one thing to copy next.</p>
+      <div class="btns"><button id="open" class="main go">Compare my serve</button><button id="start2">Practise live</button></div>
+      <p class="fine">Your video stays on your device. Nothing is uploaded.</p>
     </div>
-    <div class="phone"><div id="ex" class="cs"></div><p class="cap"><button id="explay">Hear it coach</button><span>Example: two real practice serves</span></p></div>
+    <div class="stylebox"><canvas id="fig" role="img" aria-label="Drawn figure serving in the Coil and launch style"></canvas>
+      <div class="cap2"><b>Style 1: Coil and launch</b><button id="figplay">Pause</button></div>
+      <p>Early toss arm, a deep bend and tilted shoulders, then a fast push up. Measured from three serves by Carlos Alcaraz at the 2026 US Open. Not affiliated with or endorsed by him.</p></div>
+  </div>
+</section>
+<section class="court2 match" id="match" aria-label="How close your serve is">
+  <div class="wrap">
+    <div class="chips" id="chips" role="group" aria-label="Choose a serve"></div>
+    <div class="mgrid">
+      <div><p id="mscore">…</p><p id="mof">Loading the example</p>
+        <div id="mtiles"><figure><canvas id="mt0" width="600" height="800" role="img" aria-label="Your toss with the style drawn over it"></canvas><figcaption>Toss hand up</figcaption></figure><figure><canvas id="mt1" width="600" height="800" role="img" aria-label="Your deepest bend with the style drawn over it"></canvas><figcaption>Deepest bend</figcaption></figure></div>
+        <p class="key"><i></i>You<i class="y"></i>Style, turned to your camera angle</p>
+      </div>
+      <div><div id="mcopy"></div><div id="mrows"></div>
+        <div class="btns"><button id="msave" disabled hidden>Save picture to share</button></div><p id="msavemsg" role="status"></p></div>
+    </div>
   </div>
 </section>
 <section class="court hero" id="replay" aria-label="Serve replay">
-  <div class="wrap"><h2>Replay every serve</h2></div>
+  <div class="wrap"><h2>Replay it slowly</h2></div>
   <div class="wrap play">
     <div class="stagebox">
-      <div class="chips" id="chips" role="group" aria-label="Choose a serve"></div>
       <div id="stage" tabindex="0" role="group" aria-label="Replay. Left and right arrows step, space plays">
         <figure><canvas id="cA" role="img" aria-label="Serve with skeleton"></canvas><figcaption id="nA"></figcaption></figure>
         <figure id="fB" hidden><canvas id="cB" role="img" aria-label="Serve to compare"></canvas><figcaption id="nB"></figcaption></figure>
@@ -64,6 +78,18 @@
   </div>
 </section>
 
+<section class="court lead livesec" aria-label="Live practice">
+  <div class="wrap first">
+    <div class="pitch">
+      <h2>Practise with a coach that talks</h2>
+      <p class="big">Lean your phone on the fence and serve. After each one, it tells you out loud what to change on the next.</p>
+      <div class="btns"><button id="start" class="main go">Start practice</button></div>
+      <p id="lastrun" hidden></p>
+      <ul class="how"><li><b>Hands-free</b>It spots each serve itself and answers a few seconds later.</li><li><b>One fix at a time</b>Five in a row on target, then it moves on.</li><li><b>Stays on your phone</b>Nothing is saved or uploaded.</li></ul>
+    </div>
+    <div class="phone"><div id="ex" class="cs"></div><p class="cap"><button id="explay">Hear it coach</button><span>Example: two real practice serves</span></p></div>
+  </div>
+</section>
 <section class="paper">
   <div class="wrap two">
     <div>
@@ -113,6 +139,8 @@
 <section class="paper last">
   <div class="wrap faq">
     <h2>If something goes wrong</h2>
+    <details><summary>What does the percentage mean?</summary><p>It compares six things: how long you take from toss to hit, how soon you push up after the deepest bend, when the toss arm comes down, how high the ball goes, how far your knees bend and how much your shoulders tilt. Matching the style exactly gives 100. The formula is our own, and the same serve can come out a few points higher or lower. A high score means your motion looks like this kind of professional serve. It can’t tell one professional from another, and it doesn’t mean the serve is better for your body. The replay below measures some of the same things from the flat picture, so its knee bend and timing can differ a little.</p></details>
+    <details><summary>Is this Carlos Alcaraz’s official course?</summary><p>No. He has no connection with this page and hasn’t approved it. The style was measured from three of his serves in fan video by Oleg Yunakov on Wikimedia Commons (CC BY-SA 4.0). No footage of him is shown, and he may serve differently on other days.</p></details>
     <details><summary>I pressed start and the camera didn’t open</summary><p>Pages opened inside another app, such as LINE, Instagram, Facebook or Claude, often can’t use the camera. Open this page in Safari or Chrome instead. The first time, you are asked to allow the camera. If you said no by mistake, allow it in the browser’s settings for this site and reload. If it still won’t open, film with your phone and press “Use a recorded video”.</p></details>
     <details><summary>I served and nothing happened</summary><p>It counts a serve when it sees one arm go up for the toss and the other swing overhead. Check that your whole body is in the picture with space above. The answer takes a few seconds, longer on an old phone, so wait for it before the next serve.</p></details>
     <details><summary>The video won’t open, or it is black</summary><p>iPhones film in HEVC by default, which Chrome or Firefox can’t play on some computers. Opening this page in Safari on an iPhone or Mac usually works. To avoid it in future, choose Settings → Camera → Formats → Most Compatible on the iPhone.</p></details>
@@ -124,7 +152,7 @@
   </div>
 </section>
 </main>
-<footer class="foot"><div class="wrap">Your video never leaves your device. Pose detection by <a href="vendor/LICENSE.txt">MediaPipe (Apache 2.0)</a>.</div></footer>
+<footer class="foot"><div class="wrap">Your video never leaves your device. Pose detection by <a href="vendor/LICENSE.txt">MediaPipe (Apache 2.0)</a>. Style 1 was measured from <a href="https://commons.wikimedia.org/wiki/File:Carlos_Alcaraz_vs._Wu_Yibing_(2026_US_Open)_-_26.webm">video by Oleg Yunakov</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).</div></footer>
 
 <dialog id="dlg" aria-labelledby="dt">
   <div class="dhead"><h2 id="dt">Analyse my video</h2><button id="dclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div>

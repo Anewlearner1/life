@@ -18,3 +18,9 @@
 ## 上線（GitHub Pages）
 
 repo 的 Settings → Pages → Deploy from a branch，選這個分支和 `/ (root)`。網址是 https://anewlearner1.github.io/life/ ，根目錄的 `index.html` 會轉到這個資料夾。改了 `models/`、`vendor/` 或 `demo/` 裡的檔案，要把 `sw.js` 的 `V` 加一，手機才會抓新的。
+
+## 和偶像的風格比對
+
+`style.js` 量六個特徵並和 `style-data.js` 的參考值比，`match.js` 畫出結果。參考值也是用同一套程式量的。
+風格 1 來自 Wikimedia Commons 上三顆 CC BY-SA 4.0 影片裡的發球（出處和每顆的數字寫在 `style-data.js`），只存測量值和自己畫的人形，不含影片畫面。
+分數公式和容許差距是我們自訂的。檢查結果：三顆參考發球互比 95–97 分；同一顆練習發球從檔案和現場相機量到 60–63 分；同場對手約 87 分，所以分不出是哪位職業選手。

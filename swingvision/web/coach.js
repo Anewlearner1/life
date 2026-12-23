@@ -123,7 +123,7 @@ export function setup({ store, takeServes, pickFile, pause }) {
   }
   $('lend').onclick = finish; dlg.addEventListener('cancel', e => { e.preventDefault(); $('lrun').hidden ? (halt(), dlg.close()) : finish(); });
   for (const b of dlg.querySelectorAll('[data-close]')) b.onclick = () => { halt(); dlg.close(); };
-  $('sumsee').onclick = () => { dlg.close(); $('replay').scrollIntoView(); }; $('sumagain').onclick = open; $('lfile').onclick = () => { dlg.close(); pickFile(); }; $('lretry').onclick = open;
+  $('sumsee').onclick = () => { dlg.close(); $('match').scrollIntoView(); }; $('sumagain').onclick = open; $('lfile').onclick = () => { dlg.close(); pickFile(); }; $('lretry').onclick = open;
   document.addEventListener('visibilitychange', () => { if (document.hidden && live) finish(); });
 }
 

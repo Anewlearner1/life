@@ -1,7 +1,7 @@
 {
   "name": "Next ball",
   "short_name": "Next ball",
-  "description": "A serve coach that talks.",
+  "description": "Compare your tennis serve with a top player’s style.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
