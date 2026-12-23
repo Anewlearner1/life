@@ -134,3 +134,4 @@ progress::-webkit-progress-bar{background:var(--fill)}progress::-webkit-progress
 @container (min-aspect-ratio:5/4){.cs .res{flex-direction:row;flex-wrap:wrap;align-content:center;align-items:flex-end;justify-content:flex-start;column-gap:5cqw;inset:3cqh 5cqw 24cqh}.cs .nm{width:100%}.cs .nu{font-size:min(30cqw,54cqh)}.cs .cue{font-size:min(9cqw,22cqh);max-width:46cqw;padding-bottom:.18em}.cs .dots{width:34cqw;left:5cqw}}
 @container (min-aspect-ratio:5/4){.cs .cue.long{font-size:min(7cqw,16cqh)}}
 @media(max-width:900px){.how li{display:block}.how li b{display:block}}
+.foot{background:#0d2447;color:#dbe7f8;font-size:.9rem;padding:22px 0}.foot a{color:inherit}

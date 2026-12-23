@@ -5,6 +5,17 @@
 <title>Next ball</title>
 <meta name="claude:search" content="Hands-free tennis serve coach. Lean a phone on the fence, open the camera and serve: after each one it says out loud, and shows in huge type, the one thing to change next. One drill at a time until five in a row are right. It also analyses recorded video, with a skeleton, ball path and side-by-side slow-motion replay. Video stays on the device. Court blue with ball yellow. Also: swing analyzer, voice feedback, serve trainer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Lean your phone on the fence and serve. After each one, it tells you out loud what to change on the next. Free, and your video stays on your phone.">
+<meta name="theme-color" content="#1d5fbd">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Next ball: a serve coach that talks">
+<meta property="og:description" content="Lean your phone on the fence and serve. After each one, it tells you out loud what to change on the next. Free, and your video stays on your phone.">
+<meta property="og:url" content="https://anewlearner1.github.io/life/swingvision/web/">
+<meta property="og:image" content="https://anewlearner1.github.io/life/swingvision/web/icons/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -102,7 +113,7 @@
 <section class="paper last">
   <div class="wrap faq">
     <h2>If something goes wrong</h2>
-    <details><summary>I pressed start and the camera didn’t open</summary><p>Pages inside the Claude app can’t use the camera. Open claude.ai in Safari or Chrome on your phone and open this page there. The first time, you are asked to allow the camera. The page then reloads, and you press start again. If it still won’t open, film with your phone and press “Use a recorded video”.</p></details>
+    <details><summary>I pressed start and the camera didn’t open</summary><p>Pages opened inside another app, such as LINE, Instagram, Facebook or Claude, often can’t use the camera. Open this page in Safari or Chrome instead. The first time, you are asked to allow the camera. If you said no by mistake, allow it in the browser’s settings for this site and reload. If it still won’t open, film with your phone and press “Use a recorded video”.</p></details>
     <details><summary>I served and nothing happened</summary><p>It counts a serve when it sees one arm go up for the toss and the other swing overhead. Check that your whole body is in the picture with space above. The answer takes a few seconds, longer on an old phone, so wait for it before the next serve.</p></details>
     <details><summary>The video won’t open, or it is black</summary><p>iPhones film in HEVC by default, which Chrome or Firefox can’t play on some computers. Opening this page in Safari on an iPhone or Mac usually works. To avoid it in future, choose Settings → Camera → Formats → Most Compatible on the iPhone.</p></details>
     <details><summary>My video is large. Will it take long?</summary><p>There is no size limit, because the video isn’t uploaded. The time goes into the analysis, so trim to the part with serves and it will be much faster. The first use downloads a model of about 21 MB, so Wi-Fi helps.</p></details>
@@ -113,6 +124,7 @@
   </div>
 </section>
 </main>
+<footer class="foot"><div class="wrap">Your video never leaves your device. Pose detection by <a href="vendor/LICENSE.txt">MediaPipe (Apache 2.0)</a>.</div></footer>
 
 <dialog id="dlg" aria-labelledby="dt">
   <div class="dhead"><h2 id="dt">Analyse my video</h2><button id="dclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button></div>

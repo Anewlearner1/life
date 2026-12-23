@@ -14,3 +14,7 @@
   `pose_full.txt` 是模型的 base64，因為頁面主機不提供 `.bin` / `.task` 檔。
 
 本機試跑：在這個資料夾執行 `python3 -m http.server 8000`，打開 http://localhost:8000 。
+
+## 上線（GitHub Pages）
+
+repo 的 Settings → Pages → Deploy from a branch，選這個分支和 `/ (root)`。網址是 https://anewlearner1.github.io/life/ ，根目錄的 `index.html` 會轉到這個資料夾。改了 `models/`、`vendor/` 或 `demo/` 裡的檔案，要把 `sw.js` 的 `V` 加一，手機才會抓新的。

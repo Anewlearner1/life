@@ -1,6 +1,6 @@
 import { SPEC, BONES, angle, grade, hipOf, heightOf, completeKeys, serveSpeed, bounceTime } from './core.js';
 import * as E from './engine.js';
-import { setup, example } from './coach.js';
+import { SITE, setup, example } from './coach.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const store = { get(k, d) { try { return localStorage.getItem('serve-' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('serve-' + k, v); } catch { } } };
@@ -181,7 +181,14 @@ $('height').onchange = () => { $('height').value = Math.round(height() * 100); s
 /* ---------- take away ---------- */
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(summary(A())); $('outmsg').textContent = 'Copied.'; } catch { $('outmsg').textContent = 'Copying isn’t available here. Press and hold the text above to select it.'; } };
 let downloads = null;
-(async () => { try { downloads = await window.claude?.use?.('downloads'); } catch { } if (downloads) $('save').hidden = false; })();
+(async () => { try { downloads = await window.claude?.use?.('downloads'); } catch { } if (!downloads && SITE) downloads = { save: saveFile }; if (downloads) $('save').hidden = false; })();
+// on a phone the share sheet can put the picture in Photos; elsewhere it is a normal download
+async function saveFile({ filename, data }) {
+  const f = new File([data], filename, { type: data.type });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+if (SITE) navigator.serviceWorker?.register('sw.js').catch(() => { });
 $('save').onclick = async () => {
   $('outmsg').textContent = 'Making the picture…';
   try {
@@ -190,7 +197,7 @@ $('save').onclick = async () => {
     for (let i = 0; i < 4; i++) { const t = document.createElement('canvas'); t.width = 270; t.height = 360; const y = t.getContext('2d'); y.drawImage(await bitmap(S, fs[i]).p, 0, 0, 270, 360); overlay(y, S, fs[i], 270, 360, 1, true); x.drawImage(t, 40 + i * 283, 110); x.fillStyle = '#fff'; x.font = '700 28px Barlow,sans-serif'; x.fillText(nm[i], 40 + i * 283, 510); }
     S.g.rows.forEach((r, i) => { const X = 40 + (i % 2) * 570, Y = 590 + (i >> 1) * 82; x.fillStyle = r.ok === false ? '#dcf04a' : '#fff'; x.font = '500 30px Barlow,sans-serif'; x.fillText(r.name, X, Y); x.font = '700 46px "Barlow Semi Condensed",Barlow,sans-serif'; const t = r.v == null ? '—' : fmt(r) + r.unit; x.fillText(t, X + 530 - x.measureText(t).width, Y + 4); x.fillStyle = '#ffffff55'; x.fillRect(X, Y + 22, 530, 2); });
     const w = worst(S.g); x.fillStyle = '#fff'; x.font = '700 32px Barlow,sans-serif'; x.fillText(w ? 'Fix first: ' + w.name.toLowerCase() : 'All eight are in range', 40, 960); x.font = '400 26px Barlow,sans-serif';
-    let ln = '', Y = 1005; for (const ch of w ? w.drill : 'Keep the toss and rhythm the same and build from 60% effort to full.') { if (x.measureText(ln + ch).width > 1110) { x.fillText(ln, 40, Y); Y += 40; ln = ''; } ln += ch; } x.fillText(ln, 40, Y); x.font = '400 22px Barlow,sans-serif'; x.fillText('Angles are within about 10 degrees. Heights are scaled from player height. Ranges are rules of thumb.', 40, 1145);
+    let ln = '', Y = 1005; for (const ch of (w ? w.drill : 'Keep the toss and rhythm the same and build from 60% effort to full.').split(/(?<= )/)) { if (x.measureText(ln + ch).width > 1110) { x.fillText(ln, 40, Y); Y += 40; ln = ''; } ln += ch; } x.fillText(ln, 40, Y); x.font = '400 22px Barlow,sans-serif'; x.fillText('Angles are within about 10 degrees. Heights are scaled from player height. Ranges are rules of thumb.', 40, 1145);
     await downloads.save({ filename: 'serve-' + (st.cur + 1) + '.png', data: await new Promise(r => c.toBlob(r, 'image/png')) }); $('outmsg').textContent = '';
   } catch { $('outmsg').textContent = 'It wasn’t saved. Use Copy text or take a screenshot instead.'; }
 };

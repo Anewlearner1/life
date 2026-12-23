@@ -57,6 +57,9 @@ export class Screen {
   result(a, balls, r) { this.nm.textContent = a.name + (a.note ? '  ·  ' + a.note : r && r.k === a.k ? `  ·  target ${goal(r)}` : ''); this.nu.textContent = a.num; const u = document.createElement('small'); u.textContent = a.unit; this.nu.append(u); this.cue.textContent = a.cue; this.cue.classList.toggle('long', a.cue.length > 15); this.dots.innerHTML = r ? dots(balls, r) : ''; this.state(a.state); }
 }
 
+// true on its own web address, false inside Claude
+export const SITE = !window.claude && self === top;
+
 /* ---------- voice ---------- */
 let tts = null, sound = true;
 (async () => { try { tts = await window.claude?.use?.('tts'); } catch { } })();
@@ -108,7 +111,7 @@ export function setup({ store, takeServes, pickFile, pause }) {
     dlg.requestFullscreen?.().catch(() => { }); try { lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; }
     if (me !== id) return; live = new (await import('./live.js')).Live(video, on, () => ({ hand: $('lhand').value, heightM: H }));
     try { const L = live; const p = L.start(mb => { if (!shown && me === id) scr.state('look', `First use: downloading the analysis model, ${mb.toFixed(0)} of 21 MB`); }); preview(); await p; try { sessionStorage.removeItem('serve-cam'); } catch { } if (me === id && !shown && scr.el.dataset.s !== 'ready') scr.state('look', 'Stand on the baseline so I can see all of you'); }
-    catch (e) { if (me !== id) return; halt(); try { if (e.name !== 'NotAllowedError') sessionStorage.removeItem('serve-cam'); } catch { } $('lwhy').textContent = e.name === 'NotAllowedError' ? 'The camera did not open. If you just pressed Allow, the page reloads and you only need to press start again. If you are in the Claude app, pages there cannot use the camera: open claude.ai in Safari or Chrome on your phone and open this page there.' : e.name === 'NotFoundError' ? 'This device has no camera. Open this page on your phone.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it and try again.' : 'It could not start (' + e.message + '). Check your connection and try again.'; pane('lno'); }
+    catch (e) { if (me !== id) return; halt(); try { if (e.name !== 'NotAllowedError') sessionStorage.removeItem('serve-cam'); } catch { } $('lwhy').textContent = !navigator.mediaDevices ? 'This browser gives pages no camera. Open this page in Safari or Chrome.' : e.name === 'NotAllowedError' ? SITE ? 'The camera was not allowed. If you opened this page inside another app, such as LINE or Instagram, open it in Safari or Chrome instead. Otherwise, allow the camera for this site in the browser settings and reload.' : 'The camera did not open. If you just pressed Allow, the page reloads and you only need to press start again. If you are in the Claude app, pages there cannot use the camera: open claude.ai in Safari or Chrome on your phone and open this page there.' : e.name === 'NotFoundError' ? 'This device has no camera. Open this page on your phone.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it and try again.' : 'It could not start (' + e.message + '). Check your connection and try again.'; pane('lno'); }
   };
   function halt() { id++; live?.stop(); live = null; lock?.release?.().catch(() => { }); lock = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); try { speechSynthesis.cancel(); } catch { } }
   function finish() {
