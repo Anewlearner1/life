@@ -204,7 +204,7 @@ export async function init(canvas) {
   scene.add(...strands, post);
   const POST = vec(0, .13, -1.12);
   // Anchor for the standing presses: a pole at the body's left, band at chest height.
-  const sidePost = episode => vec(1.12, episode.stance === 'kneel' ? .87 : 1.24, .16);
+  const sidePost = episode => episode.anchor ? vec(...episode.anchor) : vec(1.12, episode.stance === 'kneel' ? .87 : 1.24, .16);
   const anchorOf = episode => episode.band === 'side' ? sidePost(episode) : POST;
   function setBand(solved, episode) {
     const side_ = episode.band === 'side', foot = episode.band === 'foot';
@@ -281,6 +281,10 @@ export async function init(canvas) {
       dir = vec(-.62, -.72, .3); focus = [...trunk, all[0]]; margin = 1.1;
     } else if (name === 'back') {
       dir = vec(-.42, .86, -.3); focus = trunk; margin = 1.12;
+    } else if (name === 'knees') { // low close-up of the gap between knees and mat
+      dir = vec(-.9, .12, .3); focus = [j.kneel, j.kneer, j.anklel, j.ankler, at('footl', .08, 0, .14), at('footr', -.08, 0, .14)]; margin = 1.35;
+    } else if (name === 'bearhead') { // from the head end, whole body
+      dir = vec(-.55, .4, .85); margin = 1.05;
     } else if (name === 'above') { // straight down, body lying across the screen
       dir = vec(0, 1, 0); up = vec(1, 0, 0); margin = 1.05;
     } else if (name === 'high') { // high front: shows whether chest and hands face forward
@@ -314,6 +318,9 @@ export async function init(canvas) {
       dir = vec(-Math.cos(a), back ? .95 : upright ? .16 : propped ? .3 : p === 'quad' ? .25 : .72, Math.sin(a) * toFeet);
       focus = trunk; margin = 1.22;
     }
+    // Headroom so labels clear raised hips, and elbows in frame for the diagonal pulls.
+    if (['bear', 'climb'].includes(episode.support) && ['side', 'bearhead', 'upper'].includes(name)) focus = [...focus, vec(0, .92, j.hipr.z), vec(0, .92, j.shoulderr.z)];
+    if (episode.arms === 'diagonal' && name === 'high') focus = [...focus, j.elbowl, j.elbowr];
     // Headroom for the labels above a standing figure.
     if (upright && ['full', 'front', 'side'].includes(name)) focus = [...focus, all[0].clone().add(vec(0, .2, 0))];
     if (upright && ['full', 'front'].includes(name)) focus = [...focus, ...post_];
