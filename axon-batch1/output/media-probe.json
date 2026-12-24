@@ -1,0 +1,122 @@
+[
+  {
+    "id": "EP01",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1630,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 54.333333,
+    "audioSeconds": 54.317,
+    "megabytes": 20.9
+  },
+  {
+    "id": "EP02",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1646,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 54.866667,
+    "audioSeconds": 54.86,
+    "megabytes": 19.1
+  },
+  {
+    "id": "EP03",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1633,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 54.433333,
+    "audioSeconds": 54.424,
+    "megabytes": 19.4
+  },
+  {
+    "id": "EP04",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1655,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 55.166667,
+    "audioSeconds": 55.158,
+    "megabytes": 22.7
+  },
+  {
+    "id": "EP05",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1656,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 55.2,
+    "audioSeconds": 55.2,
+    "megabytes": 20.2
+  },
+  {
+    "id": "EP06",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1578,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 52.6,
+    "audioSeconds": 52.6,
+    "megabytes": 19.7
+  },
+  {
+    "id": "EP07",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1600,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 53.333333,
+    "audioSeconds": 53.314,
+    "megabytes": 18.2
+  },
+  {
+    "id": "EP08",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1630,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 54.333333,
+    "audioSeconds": 54.317,
+    "megabytes": 22.7
+  },
+  {
+    "id": "EP09",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1587,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 52.9,
+    "audioSeconds": 52.9,
+    "megabytes": 15.6
+  },
+  {
+    "id": "EP10",
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "frames": 1587,
+    "video": "h264",
+    "audio": "aac",
+    "videoSeconds": 52.9,
+    "audioSeconds": 52.9,
+    "megabytes": 19.9
+  }
+]

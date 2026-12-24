@@ -1,0 +1,428 @@
+// Browser side: 3D figure + captions composed on one 1080×1920 canvas.
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {pivots as P} from '../axon/src/pose.mjs';
+import meta from '../axon/public/assets/anatomy.json' with {type: 'json'};
+import {episodes, STAGES} from './episodes.mjs';
+import {timeline, FPS} from './timeline.mjs';
+import {solve, stateAt, deformRest, spineBlend, gauss, vec} from './rig.mjs';
+
+const W = 1080, H = 1920, VIEW = {y: 470, w: 1080, h: 790};
+const MINT = '#67eed4', SOFT = '#a7c4da', RED = '#ff897d', GOLD = '#ffac3c';
+const clamp = T.MathUtils.clamp;
+const ease = x => .5 - .5 * Math.cos(Math.PI * clamp(x, 0, 1));
+const TRUNK_BONES = ['pelvis', 'chest', 'lumbar1', 'lumbar2', 'lumbar3', 'lumbar4', 'lumbar5'];
+const ERROR_SPOT = {EP01: 1.41, EP02: 1.2, EP03: 1.49, EP04: 1.16, EP05: 1.1, EP06: .9, EP07: .45, EP08: 1.04, EP09: .92, EP10: 1.05};
+
+function loft(rings, segments = 40) {
+  // Catmull-Rom through the ring table gives a smooth body silhouette.
+  const fine = [];
+  for (let i = 0; i < rings.length - 1; i++) {
+    for (let k = 0; k < 4; k++) {
+      const t = k / 4;
+      fine.push(rings[i].map((_, c) => {
+        const p = [rings[Math.max(0, i - 1)][c], rings[i][c], rings[i + 1][c], rings[Math.min(rings.length - 1, i + 2)][c]];
+        return .5 * (2 * p[1] + (p[2] - p[0]) * t + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * t * t + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * t ** 3);
+      }));
+    }
+  }
+  fine.push(rings.at(-1));
+  const points = [], index = [];
+  fine.forEach(([y, x, z, w, d], j) => {
+    for (let k = 0; k < segments; k++) {
+      const a = k / segments * Math.PI * 2;
+      points.push(x + w * Math.cos(a), y, z + d * Math.sin(a));
+      if (j) {
+        const p = j * segments + k, q = j * segments + (k + 1) % segments;
+        index.push(p - segments, p, q, q, q - segments, p - segments);
+      }
+    }
+  });
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+function glassMaterial(shared) {
+  return new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.FrontSide, uniforms: shared,
+    vertexShader: 'attribute float ry; varying vec3 n; varying float r; void main(){r=ry; n=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform float err; uniform float spot; uniform float fade; varying vec3 n; varying float r; void main(){float f=pow(1.-abs(normalize(n).z),2.); float m=err*exp(-pow((r-spot)/.085,2.)); vec3 c=mix(vec3(.05+.26*f,.30+.5*f,1.),vec3(1.,.24+.3*f,.2),m); gl_FragColor=vec4(c,(.14+.62*f+.28*m)*fade);}',
+  });
+}
+
+export async function init(canvas) {
+  const gl = document.createElement('canvas');
+  const renderer = new T.WebGLRenderer({canvas: gl, antialias: true, alpha: true, preserveDrawingBuffer: true});
+  renderer.setSize(VIEW.w, VIEW.h, false);
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, .01, 30);
+  const loader = new GLTFLoader();
+  const load = async name => (await loader.loadAsync('/assets/' + name + '.glb')).scene;
+  const [body, core] = await Promise.all(['anatomy', 'core-muscles'].map(load));
+  scene.add(new T.HemisphereLight(0xddeeff, 0x2d4f99, 1.55));
+  for (const [x, y, z, i] of [[-2, 4, 1, 2.0], [2, 1.5, -1, 2.6]]) {
+    const light = new T.DirectionalLight(0xc3eaff, i);
+    light.position.set(x, y, z);
+    scene.add(light);
+  }
+
+  const bone = new T.MeshPhongMaterial({color: 0x3f86e4, shininess: 34, specular: 0x3978a0});
+  const ribGlass = new T.MeshPhongMaterial({color: 0x4f98f0, shininess: 40, transparent: true, opacity: .26, depthWrite: false});
+  const gold = new T.MeshPhongMaterial({color: 0xffac3c, emissive: 0xff5511, emissiveIntensity: .5, side: T.DoubleSide});
+  const goldSheet = gold.clone();
+  goldSheet.transparent = true; goldSheet.opacity = .88;
+  const shared = {err: {value: 0}, spot: {value: 1}, fade: {value: 1}};
+  const glass = glassMaterial(shared);
+  // Limbs share rest heights with the trunk, so they tint only for knee errors.
+  const limbShared = {err: {value: 0}, spot: shared.spot, fade: {value: 1}};
+  const limbGlass = glassMaterial(limbShared);
+  const mirror = new T.MeshBasicMaterial({color: 0x2f6cc4, transparent: true, opacity: .13, depthWrite: false});
+  const mirrorGold = new T.MeshBasicMaterial({color: 0xff8a2a, transparent: true, opacity: .12, depthWrite: false, side: T.DoubleSide});
+  const flip = new T.Matrix4().makeScale(1, -1, 1);
+
+  // Every mesh is either rigid (one bone matrix) or deformed in rest space then spine-skinned.
+  const items = [];
+  function add(geometry, material, options) {
+    const item = {geometry, material, ...options};
+    item.mesh = new T.Mesh(geometry, material);
+    item.mesh.matrixAutoUpdate = false;
+    item.mesh.frustumCulled = false;
+    scene.add(item.mesh);
+    if (options.reflect !== false) {
+      item.ghost = new T.Mesh(geometry, options.muscle ? mirrorGold : mirror);
+      item.ghost.matrixAutoUpdate = false;
+      item.ghost.frustumCulled = false;
+      item.ghost.renderOrder = -2;
+      scene.add(item.ghost);
+    }
+    if (options.deform) item.rest = geometry.attributes.position.array.slice();
+    items.push(item);
+    return item;
+  }
+  const strip = geometry => {
+    const g = geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
+    return g;
+  };
+  const byBone = {};
+  body.updateMatrixWorld(true);
+  body.traverse(o => {
+    const b = meta.parts[o.name]?.bone;
+    if (b) (byBone[b] ??= []).push(strip(o.geometry).applyMatrix4(o.matrixWorld));
+  });
+  for (const [name, list] of Object.entries(byBone)) {
+    add(mergeGeometries(list), bone, {bone: name, deform: TRUNK_BONES.includes(name) ? 'bone' : null, isBone: true});
+  }
+  const muscles = {};
+  core.updateMatrixWorld(true);
+  core.traverse(o => {
+    if (!o.isMesh) return;
+    const group = o.name.split('_')[0];
+    (muscles[group] ??= []).push(strip(o.geometry).applyMatrix4(o.matrixWorld));
+  });
+  for (const [group, list] of Object.entries(muscles)) {
+    add(mergeGeometries(list), group === 'diaphragm' || group === 'rectus' ? gold : goldSheet,
+      {muscle: group, deform: group === 'diaphragm' ? 'diaphragm' : 'muscle'});
+  }
+  function addSkin(geometry, options) {
+    const p = geometry.attributes.position;
+    geometry.setAttribute('ry', new T.Float32BufferAttribute(Array.from({length: p.count}, (_, i) => p.getY(i)), 1));
+    add(geometry, options.limb ? limbGlass : glass, {...options, skin: true, reflect: false}).mesh.renderOrder = 2;
+  }
+  addSkin(loft([[.775, 0, -.004, .08, .055], [.82, 0, 0, .152, .112], [.9, 0, 0, .165, .127], [.985, 0, .005, .141, .112], [1.08, 0, .01, .14, .117], [1.19, 0, .012, .165, .134], [1.29, 0, .008, .18, .133], [1.36, 0, -.005, .196, .107], [1.4, 0, -.015, .172, .083], [1.447, 0, -.022, .067, .069], [1.50, 0, -.022, .058, .062]]), {deform: 'skin', soft: true});
+  addSkin(loft([[1.46, 0, .02, .04, .048], [1.52, 0, .013, .077, .1], [1.59, 0, -.008, .088, .109], [1.65, 0, -.012, .073, .089], [1.688, 0, -.018, .032, .05], [1.697, 0, -.018, .002, .002]]), {bone: 'head'});
+  for (const side of ['l', 'r']) {
+    for (const [b, end, w0, w1] of [['thigh', 'shin', .098, .056], ['shin', 'foot', .058, .033], ['upper', 'fore', .055, .037], ['fore', 'hand', .045, .026]]) {
+      const u = P[b + side], v = P[end + side];
+      addSkin(loft([-.05, 0, .25, .55, .85, 1, 1.04].map(t => {
+        const q = u.clone().lerp(v, t);
+        const r = (w0 + (w1 - w0) * clamp(t, 0, 1)) * (t < 0 || t > 1 ? .62 : t === .25 ? 1.1 : 1);
+        return [q.y, q.x, q.z, r * .92, r];
+      }).sort((a, c) => a[0] - c[0])), {bone: b + side, limb: true});
+    }
+  }
+
+  const mat = new T.Mesh(new T.BoxGeometry(1, .012, 1), new T.MeshPhongMaterial({color: 0x0f2546, transparent: true, opacity: .80, depthWrite: false}));
+  mat.renderOrder = -1;
+  scene.add(mat);
+  const edges = new T.LineSegments(new T.EdgesGeometry(mat.geometry), new T.LineBasicMaterial({color: 0x367899}));
+  scene.add(edges);
+  // Lumbar gap marker: a lens between the mat and the small of the back.
+  const gapMaterial = new T.MeshBasicMaterial({color: 0x67eed4, transparent: true, opacity: .55, side: T.DoubleSide, depthWrite: false, depthTest: false});
+  const gap = new T.Mesh(new T.BufferGeometry(), gapMaterial);
+  gap.renderOrder = 5;
+  scene.add(gap);
+
+  const temp = new T.Vector3(), other = new T.Vector3();
+  function applyPose(solved, episode) {
+    for (const item of items) {
+      if (item.muscle) item.mesh.visible = item.ghost.visible = item.muscle === episode.muscle;
+      if (item.isBone) item.mesh.material = episode.muscle === 'diaphragm' && item.bone === 'chest' ? ribGlass : bone;
+      if (item.deform) {
+        const out = item.geometry.attributes.position;
+        for (let i = 0; i < out.count; i++) {
+          temp.fromArray(item.rest, i * 3);
+          const restY = temp.y;
+          deformRest(temp, item.deform, solved.soft);
+          if (item.isBone) temp.applyMatrix4(solved.T[item.bone]);
+          else {
+            const [a, b, t] = spineBlend(temp, restY);
+            other.copy(temp).applyMatrix4(solved.T[b]);
+            temp.applyMatrix4(solved.T[a]).lerp(other, t);
+            if (item.skin && episode.posture !== 'quad' && temp.y < .004) temp.y = .004;
+          }
+          out.setXYZ(i, temp.x, temp.y, temp.z);
+        }
+        out.needsUpdate = true;
+        item.geometry.computeVertexNormals();
+        item.mesh.matrix.identity();
+      } else item.mesh.matrix.copy(solved.T[item.bone]);
+      item.mesh.matrixWorldNeedsUpdate = true;
+      if (item.ghost) {
+        item.ghost.matrix.multiplyMatrices(flip, item.mesh.matrix);
+        item.ghost.matrixWorldNeedsUpdate = true;
+      }
+    }
+  }
+
+  function setMat(posture) {
+    const [x, z, w, d] = {supine: [0, .22, 1.04, 1.9], prone: [0, -.2, 1.04, 1.95], side: [-.1, .13, .95, 1.9], quad: [0, -.1, .72, 1.45]}[posture];
+    mat.position.set(x, -.007, z);
+    mat.scale.set(w, 1, d);
+    edges.position.copy(mat.position);
+    edges.scale.copy(mat.scale);
+  }
+
+  function setGap(solved, episode, shot) {
+    const show = episode.posture === 'supine' && ['EP06', 'EP08'].includes(episode.id)
+      && shot.cam.startsWith('side');
+    gap.visible = show;
+    if (!show) return;
+    const points = [], index = [], n = 14;
+    for (let i = 0; i <= n; i++) {
+      const y = .955 + i / n * .19;
+      const back = deformRest(vec(0, y, -.112 + .004 * Math.sin(i / n * Math.PI)), 'skin', solved.soft).applyMatrix4(solved.T.lumbar3);
+      const top = Math.max(.003, back.y * Math.sin(i / n * Math.PI) ** .5);
+      points.push(-.17, .002, back.z, -.17, top, back.z);
+      if (i) { const b = i * 2; index.push(b - 2, b, b + 1, b + 1, b - 1, b - 2); }
+    }
+    gap.geometry.dispose();
+    gap.geometry = new T.BufferGeometry();
+    gap.geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+    gap.geometry.setIndex(index);
+    gapMaterial.color.set(shot.s === 'error' || shot.s === 'hook' ? 0xff6b5e : 0x67eed4);
+  }
+
+  // ---- camera: pick a direction and the points to frame; fit is automatic --------
+  function view(name, solved, episode, progress) {
+    if (name.endsWith('L')) {
+      return viewFrom(name.slice(0, -1), solved, episode, progress, -1);
+    }
+    return viewFrom(name, solved, episode, progress, 1);
+  }
+  function viewFrom(name, solved, episode, progress, mirror) {
+    const {T: M, joints: j} = solved;
+    const at = (bone, x, y, z) => vec(x, y, z).applyMatrix4(M[bone]);
+    const trunk = [at('chest', .2, 1.32, .12), at('chest', -.2, 1.32, -.12), at('pelvis', .19, .86, .13), at('pelvis', -.19, .86, -.12)];
+    const all = [at('head', 0, 1.71, 0), at('head', 0, 1.6, .12), at('head', 0, 1.6, -.12), ...trunk,
+      j.kneel, j.kneer, j.anklel, j.ankler, j.wristl, j.wristr, j.elbowl, j.elbowr,
+      at('footl', .08, 0, .14), at('footr', -.08, 0, .14)];
+    const p = episode.posture;
+    let dir, focus = all, up = vec(0, 1, 0), margin = 1.1;
+    const overhead = p === 'quad' ? vec(0, 0, 1) : vec(0, 0, p === 'prone' ? 1 : -1);
+    if (name === 'full') dir = {supine: vec(-.62, .55, .56), prone: vec(-.62, .55, -.56), side: vec(-.82, .45, .36), quad: vec(-.72, .3, .62)}[p];
+    else if (name === 'side') { dir = vec(-1, .07, 0); focus = [all[0], all[1], all[2], ...trunk, j.kneel, j.kneer]; margin = 1.03; }
+    else if (name === 'top') {
+      if (p === 'side') { dir = vec(0, 1, .001); up = vec(0, 0, -1); focus = [all[0], ...trunk, j.kneel, j.kneer, j.wristl]; margin = 1.06; }
+      else { dir = vec(0, 1, .001); up = overhead; focus = [all[0], ...trunk, at('pelvis', 0, .72, .05), j.wristl, j.wristr, j.elbowl, j.elbowr]; margin = 1.04; }
+    } else if (name === 'front') {
+      // Above and slightly from the feet: side-to-side knee motion reads across the screen.
+      dir = vec(0, 1, .36); up = vec(0, 0, -1);
+      focus = [all[0], ...trunk, j.kneel, j.kneer, at('footl', .08, 0, .14), at('footr', -.08, 0, .14)];
+      margin = 1.04;
+    } else if (name === 'trunk') {
+      dir = {supine: vec(-.66, .66, .36), prone: vec(-.66, .66, -.36), side: vec(-.95, .22, .22), quad: vec(-.9, .12, .42)}[p];
+      focus = trunk; margin = 1.14;
+    } else if (name === 'upper') {
+      dir = {supine: vec(-.78, .55, -.3), prone: vec(-.92, .3, .25), side: vec(-.85, .45, -.28), quad: vec(-.9, .2, .4)}[p];
+      focus = [all[0], all[1], all[2], trunk[0], trunk[1], j.shoulderr, j.wristl, j.wristr, at('chest', 0, 1.15, 0)];
+      margin = 1.12;
+    } else { // orbit
+      const a = T.MathUtils.lerp(-.55, .75, ease(progress));
+      const toFeet = p === 'prone' ? -1 : 1;
+      dir = vec(-Math.cos(a), p === 'quad' ? .25 : .72, Math.sin(a) * toFeet);
+      focus = trunk; margin = 1.22;
+    }
+    dir.x *= mirror;
+    const probe = new T.PerspectiveCamera();
+    probe.position.copy(dir.normalize());
+    probe.up.copy(up);
+    probe.lookAt(0, 0, 0);
+    probe.updateMatrixWorld();
+    const q = probe.quaternion.clone(), inverse = q.clone().invert();
+    const box = new T.Box3();
+    for (const v of focus) box.expandByPoint(v.clone().applyQuaternion(inverse));
+    const center = box.getCenter(new T.Vector3()).applyQuaternion(q);
+    const size = box.getSize(new T.Vector3());
+    const half = Math.max(size.x / 2 + .06, (size.y / 2 + .08) * VIEW.w / VIEW.h) * margin;
+    return {q, center, half};
+  }
+
+  function frameCamera(plan, solved, episode, shot, frame) {
+    const progress = (frame - shot.start) / shot.frames;
+    let now = view(shot.cam, solved, episode, progress);
+    const blend = ease((frame - shot.start) / (FPS * .8));
+    if (shot.index && blend < 1) {
+      const before = view(plan.shots[shot.index - 1].cam, solved, episode, 1);
+      now = {q: before.q.slerp(now.q, blend), center: before.center.lerp(now.center, blend), half: T.MathUtils.lerp(before.half, now.half, blend)};
+    }
+    const half = now.half * (1 - .035 * ease(progress));
+    camera.left = -half; camera.right = half;
+    camera.top = half * VIEW.h / VIEW.w; camera.bottom = -camera.top;
+    camera.quaternion.copy(now.q);
+    camera.position.copy(now.center).add(vec(0, 0, 6).applyQuaternion(now.q));
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+
+  // ---- 2D composition -------------------------------------------------------------
+  const ctx = canvas.getContext('2d');
+  const font = (px, weight = 700) => `${weight} ${px}px "Liberation Sans", "Noto Sans CJK TC", sans-serif`;
+  function text(s, x, y, px, color, {align = 'center', max = 920, weight = 700} = {}) {
+    ctx.font = font(px, weight);
+    while (ctx.measureText(s).width > max && px > 20) ctx.font = font(--px, weight);
+    ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
+    ctx.fillText(s, x, y);
+  }
+  function wrap(s, px, max, chinese) {
+    ctx.font = font(px);
+    if (ctx.measureText(s).width <= max) return [s];
+    // Break near the middle, preferring a position just after punctuation.
+    const cuts = [];
+    for (let i = 1; i < s.length - 1; i++) {
+      if (chinese ? '，、；：。 '.includes(s[i - 1]) : s[i] === ' ') cuts.push(i);
+    }
+    if (!cuts.length) cuts.push(Math.ceil(s.length / 2));
+    const score = i => Math.abs(i - s.length / 2) - (/[.,，；。]/.test(s[i - 1]) ? 7 : 0);
+    const k = cuts.sort((a, b) => score(a) - score(b))[0];
+    return [s.slice(0, k).trim(), s.slice(k).trim()];
+  }
+  function pill(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  }
+  const project = v => {
+    const n = v.clone().project(camera);
+    return [(n.x + 1) / 2 * VIEW.w, VIEW.y + (1 - n.y) / 2 * VIEW.h];
+  };
+  function clock(solved, strength) {
+    const centre = vec(0, .955, .15).applyMatrix4(solved.T.chest);
+    const point = (x, y) => project(centre.clone().add(vec(x * .12, .02, -y * .12)));
+    ctx.save();
+    ctx.globalAlpha = strength;
+    ctx.strokeStyle = MINT; ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let i = 0; i <= 48; i++) ctx[i ? 'lineTo' : 'moveTo'](...point(Math.sin(i / 48 * Math.PI * 2), Math.cos(i / 48 * Math.PI * 2)));
+    ctx.stroke();
+    for (const [label, x, y] of [['12', 0, 1.36], ['3', 1.32, 0], ['6', 0, -1.36], ['9', -1.32, 0]]) {
+      text(label, ...point(x, y), 34, 'white');
+    }
+    const dot = point(solved.state.clockX, solved.state.clockY);
+    ctx.strokeStyle = 'white'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(...point(0, 0)); ctx.lineTo(...dot); ctx.stroke();
+    ctx.fillStyle = 'white';
+    ctx.beginPath(); ctx.arc(...dot, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  const plans = new Map();
+  let current;
+  function load_(index, durations) {
+    const episode = episodes[index];
+    current = {episode, plan: timeline(episode, durations)};
+    plans.set(episode.id, current.plan);
+    setMat(episode.posture);
+    return current.plan.frames;
+  }
+
+  function draw(frame) {
+    const {episode, plan} = current;
+    const t = frame / FPS;
+    const {state, shot} = stateAt(plan, frame);
+    const breathing = state.strain > .05 ? 0 : .07 * Math.max(0, Math.sin(t * 1.7));
+    const solved = solve(episode, {...state, inhale: state.inhale + breathing}, t);
+    solved.state = state;
+    const bad = shot.s === 'error' || shot.s === 'hook';
+    const local = (frame - shot.start) / FPS;
+    shared.err.value = bad ? clamp(local / 1.2, 0, 1) * (.8 + .2 * Math.sin(t * 5)) : 0;
+    shared.spot.value = ERROR_SPOT[episode.id];
+    limbShared.err.value = shared.spot.value < .6 ? shared.err.value : 0;
+    const pulse = shot.s === 'target' ? .35 : shot.s === 'move' || shot.s === 'replay' ? .12 : 0;
+    gold.emissiveIntensity = goldSheet.emissiveIntensity = .42 + pulse + .12 * Math.sin(t * 3);
+    applyPose(solved, episode);
+    setGap(solved, episode, shot);
+    frameCamera(plan, solved, episode, shot, frame);
+    renderer.render(scene, camera);
+
+    const bg = ctx.createRadialGradient(520, 860, 40, 540, 900, 1050);
+    bg.addColorStop(0, '#102c4e'); bg.addColorStop(.55, '#07152a'); bg.addColorStop(1, '#030812');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    // Soft top and bottom edges so close-ups fade out instead of being cut.
+    const layer = document.createElement('canvas');
+    layer.width = VIEW.w; layer.height = VIEW.h;
+    const l = layer.getContext('2d');
+    l.drawImage(gl, 0, 0);
+    const fade = l.createLinearGradient(0, 0, 0, VIEW.h);
+    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(.06, '#000'); fade.addColorStop(.92, '#000'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+    l.globalCompositeOperation = 'destination-in';
+    l.fillStyle = fade; l.fillRect(0, 0, VIEW.w, VIEW.h);
+    ctx.drawImage(layer, 0, VIEW.y);
+
+    text('AXON', 80, 190, 46, MINT, {align: 'left'});
+    text('/  CORE TRAINING', 232, 192, 30, SOFT, {align: 'left'});
+    text(episode.id, 940, 192, 36, SOFT, {align: 'right'});
+    text(episode.title, 510, 290, 76, '#f6fbff', {max: 880});
+    text(episode.zh, 510, 370, 46, SOFT);
+    const badge = `${episode.level} · ${episode.gear} · 目標：${episode.muscleName[1]} ${episode.muscleName[0]}`;
+    ctx.font = font(28);
+    const bw = Math.min(900, ctx.measureText(badge).width) + 92;
+    pill(510 - bw / 2, 420, bw, 52, '#0d2240');
+    pill(510 - bw / 2 + 24, 437, 18, 18, GOLD);
+    text(badge, 525, 447, 28, '#e9f2fb', {max: 840});
+
+    if (state.clockShow > .02) clock(solved, clamp(state.clockShow, 0, 1));
+    if (shot.s === 'error') {
+      pill(380, 500, 260, 56, '#3a1620');
+      text('SLOW MOTION', 510, 529, 30, RED);
+    }
+    if (shot.cam.endsWith('L')) {
+      pill(80, 500, 210, 50, '#0d2240');
+      text('左側視角', 185, 526, 28, SOFT);
+    }
+    if (shot.s === 'dose') {
+      pill(250, 500, 520, 70, '#0d2a3c');
+      text(episode.dose, 510, 536, 40, MINT, {max: 480});
+    }
+
+    const colour = bad ? RED : MINT;
+    text(STAGES[shot.s][0], 80, 1282, 36, colour, {align: 'left', max: 430});
+    text(STAGES[shot.s][1], 940, 1282, 34, colour, {align: 'right', max: 420});
+    pill(80, 1316, 860, 8, '#284461');
+    pill(80, 1316, 8 + 852 * frame / (plan.frames - 1), 8, colour);
+    const en = wrap(shot.en, 56, 880, false), zh = wrap(shot.zh, 46, 880, true);
+    en.forEach((line, i) => text(line, 510, 1398 + i * 68 + (en.length === 1 ? 24 : 0), 56, '#f6fbff', {max: 880}));
+    zh.forEach((line, i) => text(line, 510, 1552 + i * 58, 46, MINT, {max: 880}));
+    text('亮色為示意，不代表用力程度 · 如疼痛、麻木或暈眩請停止', 510, 1700, 24, '#86a3bd', {weight: 400});
+    text('Anatomy: Z-Anatomy / Gauthier Kervyn et al. · CC BY-SA 4.0', 510, 1740, 22, '#7090a8', {weight: 400});
+  }
+
+  return {
+    load: load_,
+    draw,
+    jpeg: frame => { draw(frame); return canvas.toDataURL('image/jpeg', .95).split(',')[1]; },
+  };
+}
