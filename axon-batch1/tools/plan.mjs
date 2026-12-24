@@ -15,14 +15,14 @@ if (process.argv[2] === 'lines') {
   const stamp = f => `00:${String(Math.floor(f / FPS / 60)).padStart(2, '0')}:${(f / FPS % 60).toFixed(3).padStart(6, '0').replace('.', ',')}`;
   await mkdir(root + 'srt', {recursive: true});
   const timelines = episodes.map(e => ({e, t: timeline(e, durations)}));
-  for (const [batch, file] of [[1, 'STORYBOARD.md'], [2, 'STORYBOARD-batch2.md']]) {
+  for (const [batch, file] of [[1, 'STORYBOARD.md'], [2, 'STORYBOARD-batch2.md'], [3, 'STORYBOARD-batch3.md']]) {
   const lines = timelines.slice(batch * 10 - 10, batch * 10);
   let md = `# AXON Batch ${batch}（${lines[0].e.id}–${lines.at(-1).e.id}）腳本與分鏡
 
 規格：1080 × 1920、30 fps、英文女聲、英文與繁中雙語字幕。鈷藍半透明人體，只點亮目標肌群（亮色為示意，不代表肌電或用力程度）。
 每支結構：提問開場 → 目標肌群環繞 → 準備姿勢 → 正確示範 → 錯誤慢動作 → 修正 → 正確重播 → 份量 → 下一步。
 
-此文件由 \`src/${batch === 1 ? 'episodes' : 'batch2'}.mjs\` 產生；要改台詞或鏡頭請改該檔。
+此文件由 \`src/${batch === 1 ? 'episodes' : 'batch' + batch}.mjs\` 產生；要改台詞或鏡頭請改該檔。
 
 ## 總表
 

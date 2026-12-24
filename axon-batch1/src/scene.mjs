@@ -125,7 +125,7 @@ export async function init(canvas) {
     (muscles[group] ??= []).push(strip(o.geometry).applyMatrix4(o.matrixWorld));
   });
   for (const [group, list] of Object.entries(muscles)) {
-    add(mergeGeometries(list), group === 'diaphragm' || group === 'rectus' ? gold : goldSheet,
+    add(mergeGeometries(list), ['diaphragm', 'rectus', 'quadratus'].includes(group) ? gold : goldSheet,
       {muscle: group, deform: group === 'diaphragm' ? 'diaphragm' : 'muscle'});
   }
   function addSkin(geometry, options) {
@@ -190,7 +190,7 @@ export async function init(canvas) {
   }
 
   function setMat(posture) {
-    const [x, z, w, d] = {supine: [0, .22, 1.04, 1.9], prone: [0, -.2, 1.04, 1.95], side: [-.1, .13, .95, 1.9], quad: [0, -.1, .72, 1.45], plank: [0, -.1, .8, 2.1]}[posture];
+    const [x, z, w, d] = {supine: [0, .22, 1.04, 1.9], prone: [0, -.2, 1.04, 1.95], side: [-.1, .13, .95, 1.9], quad: [0, -.1, .72, 1.45], plank: [0, -.1, .8, 2.1], stand: [-.1, .1, 1.3, 1.0], sideplank: [-.05, .02, .95, 2.05]}[posture];
     mat.position.set(x, -.007, z);
     mat.scale.set(w, 1, d);
     edges.position.copy(mat.position);
@@ -203,16 +203,23 @@ export async function init(canvas) {
   const post = new T.Mesh(new T.BoxGeometry(.16, .16, .05), new T.MeshPhongMaterial({color: 0x2a4f7d}));
   scene.add(...strands, post);
   const POST = vec(0, .13, -1.12);
+  // Anchor for the standing presses: a pole at the body's left, band at chest height.
+  const sidePost = episode => vec(1.12, episode.stance === 'kneel' ? .87 : 1.24, .16);
+  const anchorOf = episode => episode.band === 'side' ? sidePost(episode) : POST;
   function setBand(solved, episode) {
-    post.visible = !!episode.band;
-    post.position.copy(POST);
+    const side_ = episode.band === 'side', foot = episode.band === 'foot';
+    post.visible = !!episode.band && !foot;
+    post.position.copy(anchorOf(episode));
+    post.scale.set(1, 1, 1);
+    if (side_) { post.scale.set(.35, 9.4, 1.1); post.position.y = .752; }
     strands.forEach((mesh, i) => {
       mesh.visible = !!episode.band;
       if (!episode.band) return;
-      const side = i ? 'r' : 'l';
-      const grip = vec((i ? -1 : 1) * .27, .775, .035).applyMatrix4(solved.T['hand' + side]);
-      const span = grip.clone().sub(POST), length = span.length();
-      mesh.position.copy(POST).addScaledVector(span, .5);
+      const side = i || foot ? 'r' : 'l';
+      const grip = vec((i || foot ? -1 : 1) * .27, .775, .035).applyMatrix4(solved.T['hand' + side]);
+      const from = foot ? vec(-.012, .012 - P.footr.y, i ? .10 : .02).add(P.footr).applyMatrix4(solved.T.footr) : anchorOf(episode);
+      const span = grip.clone().sub(from), length = span.length();
+      mesh.position.copy(from).addScaledVector(span, .5);
       mesh.quaternion.setFromUnitVectors(vec(0, 1, 0), span.normalize());
       const r = .0095 / Math.sqrt(length); // stretches thinner as it lengthens
       mesh.scale.set(r, length, r);
@@ -253,14 +260,18 @@ export async function init(canvas) {
     const all = [at('head', 0, 1.71, 0), at('head', 0, 1.6, .12), at('head', 0, 1.6, -.12), ...trunk,
       j.kneel, j.kneer, j.anklel, j.ankler, j.wristl, j.wristr, j.elbowl, j.elbowr,
       at('footl', .08, 0, .14), at('footr', -.08, 0, .14)];
-    const p = episode.posture === 'plank' ? 'quad' : episode.posture;
+    const p = {plank: 'quad', sideplank: 'side'}[episode.posture] ?? episode.posture;
+    const upright = p === 'stand', propped = episode.posture === 'sideplank';
+    const post_ = episode.band === 'side' ? [anchorOf(episode)] : [];
     const back = episode.muscle === 'multifidus';
     let dir, focus = all, up = vec(0, 1, 0), margin = 1.1;
     const overhead = p === 'quad' ? vec(0, 0, 1) : vec(0, 0, p === 'prone' ? 1 : -1);
-    if (name === 'full') dir = {supine: vec(-.62, .55, .56), prone: vec(-.62, .55, -.56), side: vec(-.82, .45, .36), quad: vec(-.72, .3, .62)}[p];
+    if (name === 'full') dir = {supine: vec(-.62, .55, .56), prone: vec(-.62, .55, -.56), side: vec(-.82, .45, .36), quad: vec(-.72, .3, .62), stand: vec(-.55, .2, .82)}[p];
+    else if (upright && name === 'side') { dir = vec(-1, .1, .12); margin = 1.02; }
     else if (name === 'side') { dir = vec(-1, .07, 0); focus = [all[0], all[1], all[2], ...trunk, j.kneel, j.kneer]; margin = 1.03;
       // Whole-body lines and moving limbs must stay in frame.
       if (episode.support === 'foot') focus.push(j.anklel, j.ankler);
+      if (propped) focus.push(at('footl', .08, 0, .14), at('footr', -.08, 0, .14));
       if (episode.planted || episode.support) focus.push(j.wristl, j.wristr, j.anklel, j.ankler);
       if (episode.arms === 'bug') focus.push(...(episode.band ? [POST] : []), j.wristl, j.wristr, j.anklel, j.ankler); }
     else if (name === 'top') {
@@ -270,26 +281,42 @@ export async function init(canvas) {
       dir = vec(-.62, -.72, .3); focus = [...trunk, all[0]]; margin = 1.1;
     } else if (name === 'back') {
       dir = vec(-.42, .86, -.3); focus = trunk; margin = 1.12;
+    } else if (name === 'above') { // straight down, body lying across the screen
+      dir = vec(0, 1, 0); up = vec(1, 0, 0); margin = 1.05;
+    } else if (name === 'high') { // high front: shows whether chest and hands face forward
+      dir = vec(-.22, .85, .62); focus = [all[0], ...trunk, j.wristl, j.wristr, ...post_]; margin = 1.05;
+    } else if (name === 'rear') {
+      dir = upright ? vec(-.25, .12, -1) : vec(-.75, .38, -.8);
+      focus = upright ? [...trunk, all[0], j.wristl, j.wristr] : [...all, all[0].clone().add(vec(0, .22, 0))]; margin = 1.08;
+    } else if (name === 'feet') {
+      dir = vec(-.8, .42, .5); focus = [j.kneel, j.kneer, j.anklel, j.ankler, at('footl', .08, 0, .14), at('footr', -.08, 0, .14)]; margin = 1.15;
+    } else if (propped && name === 'head') {
+      dir = vec(-.62, .3, -.72); margin = 1.05;
     } else if (name === 'head') { // from the head end: shows whether the shoulders stay level
       dir = vec(-.62, .42, .8); focus = [...trunk, all[0], j.wristl, j.wristr, j.kneel, j.kneer]; margin = 1.08;
+    } else if (upright && name === 'front') {
+      dir = vec(-.06, .08, 1); margin = 1.04;
     } else if (name === 'front') {
       // Above and slightly from the feet: side-to-side knee motion reads across the screen.
       dir = vec(0, 1, .36); up = vec(0, 0, -1);
       focus = [all[0], ...trunk, j.kneel, j.kneer, at('footl', .08, 0, .14), at('footr', -.08, 0, .14)];
       margin = 1.04;
     } else if (name === 'trunk') {
-      dir = {supine: vec(-.66, .66, .36), prone: vec(-.66, .66, -.36), side: vec(-.95, .22, .22), quad: vec(-.9, .12, .42)}[p];
+      dir = {supine: vec(-.66, .66, .36), prone: vec(-.66, .66, -.36), side: vec(-.95, .22, .22), quad: vec(-.9, .12, .42), stand: vec(-.5, .15, .86)}[p];
       focus = trunk; margin = 1.14;
     } else if (name === 'upper') {
-      dir = {supine: vec(-.78, .55, -.3), prone: vec(-.92, .3, .25), side: vec(-.85, .45, -.28), quad: vec(-.9, .2, .4)}[p];
+      dir = {supine: vec(-.78, .55, -.3), prone: vec(-.92, .3, .25), side: vec(-.85, .45, -.28), quad: vec(-.9, .2, .4), stand: vec(-.6, .3, .75)}[p];
       focus = [all[0], all[1], all[2], trunk[0], trunk[1], j.shoulderr, j.wristl, j.wristr, at('chest', 0, 1.15, 0)];
       margin = 1.12;
     } else { // orbit
       const a = T.MathUtils.lerp(-.55, .75, ease(progress));
-      const toFeet = p === 'prone' ? -1 : 1;
-      dir = vec(-Math.cos(a), back ? .95 : p === 'quad' ? .25 : .72, Math.sin(a) * toFeet);
+      const toFeet = p === 'prone' || episode.muscle === 'quadratus' ? -1 : 1;
+      dir = vec(-Math.cos(a), back ? .95 : upright ? .16 : propped ? .3 : p === 'quad' ? .25 : .72, Math.sin(a) * toFeet);
       focus = trunk; margin = 1.22;
     }
+    // Headroom for the labels above a standing figure.
+    if (upright && ['full', 'front', 'side'].includes(name)) focus = [...focus, all[0].clone().add(vec(0, .2, 0))];
+    if (upright && ['full', 'front'].includes(name)) focus = [...focus, ...post_];
     dir.x *= mirror;
     const probe = new T.PerspectiveCamera();
     probe.position.copy(dir.normalize());

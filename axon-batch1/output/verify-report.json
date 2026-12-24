@@ -218,5 +218,115 @@
     "lowestBoneM": 0.0231,
     "lowestBone": "handl",
     "minVoiceMarginS": 0.436
+  },
+  {
+    "id": "EP21",
+    "seconds": 54.83,
+    "frames": 1645,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.0254,
+    "lowestBoneM": 0.023,
+    "lowestBone": "handl",
+    "minVoiceMarginS": 0.437
+  },
+  {
+    "id": "EP22",
+    "seconds": 55.57,
+    "frames": 1667,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.016,
+    "lowestBoneM": -0.0055,
+    "lowestBone": "footr",
+    "minVoiceMarginS": 0.435
+  },
+  {
+    "id": "EP23",
+    "seconds": 55.93,
+    "frames": 1678,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.0093,
+    "lowestBoneM": 0.0092,
+    "lowestBone": "footr",
+    "minVoiceMarginS": 0.445
+  },
+  {
+    "id": "EP24",
+    "seconds": 53.2,
+    "frames": 1596,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.0093,
+    "lowestBoneM": 0.0092,
+    "lowestBone": "footl",
+    "minVoiceMarginS": 0.439
+  },
+  {
+    "id": "EP25",
+    "seconds": 52.97,
+    "frames": 1589,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.0258,
+    "lowestBoneM": 0.0092,
+    "lowestBone": "footr",
+    "minVoiceMarginS": 0.44
+  },
+  {
+    "id": "EP26",
+    "seconds": 50.73,
+    "frames": 1522,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.004,
+    "lowestBoneM": -0.0083,
+    "lowestBone": "handr",
+    "minVoiceMarginS": 0.436
+  },
+  {
+    "id": "EP27",
+    "seconds": 50.53,
+    "frames": 1516,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.0053,
+    "lowestBoneM": -0.0083,
+    "lowestBone": "handr",
+    "minVoiceMarginS": 0.436
+  },
+  {
+    "id": "EP28",
+    "seconds": 49.93,
+    "frames": 1498,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.0074,
+    "lowestBoneM": -0.0083,
+    "lowestBone": "handr",
+    "minVoiceMarginS": 0.436
+  },
+  {
+    "id": "EP29",
+    "seconds": 49.7,
+    "frames": 1491,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.0144,
+    "lowestBoneM": -0.0083,
+    "lowestBone": "handr",
+    "minVoiceMarginS": 0.445
+  },
+  {
+    "id": "EP30",
+    "seconds": 51.27,
+    "frames": 1538,
+    "maxSegmentErrorM": 0,
+    "maxReachGapM": 0,
+    "maxJointStepM": 0.0089,
+    "lowestBoneM": 0.0092,
+    "lowestBone": "footr",
+    "minVoiceMarginS": 0.436
   }
 ]
