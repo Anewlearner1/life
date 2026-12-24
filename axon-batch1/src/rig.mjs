@@ -2,6 +2,7 @@
 // Rest space = anatomical standing: +Y up, +Z front, +X the body's left.
 import {Vector3, Matrix4, Quaternion, MathUtils} from 'three';
 import {pivots as P, matrix, solveIK, limits} from '../axon/src/pose.mjs';
+import {b4Defaults, trunkB4, legB4, driveLeg, armB4} from './poses-b4.mjs';
 
 const {clamp, lerp, smoothstep, degToRad} = MathUtils;
 export const vec = (x, y, z) => new Vector3(x, y, z);
@@ -83,7 +84,7 @@ export const defaults = {inhale: 0, shrug: 0, brace: 0, strain: 0, neck: 0, tilt
   sit: 0, sag: 0, lever: 0, rock: 0, armR: 0, armL: 0, legR: 0, legL: 0, twist: 0,
   // Batch 3: rotation and side-bending control.
   hipOpen: 0, sway: 0, tapArmR: 0, tapArmL: 0, press: 0, walk: 0, squat: 0, lean: 0, hipShift: 0,
-  drop: 0, collapse: 0, legUp: 0};
+  drop: 0, collapse: 0, legUp: 0, ...b4Defaults};
 
 // Points in the body's side plane, as world (y, z). Plank: trunk hangs between elbow and knee/foot.
 const HIP = vec(0, P.thighl.y, P.thighl.z), SHOULDER = vec(0, P.upperl.y, P.upperl.z);
@@ -243,6 +244,12 @@ export function solve(episode, state, time = 0) {
       anchor.copy(lowered(high));
     }
   }
+  const b4 = episode.kit ? trunkB4(episode, s, anchor, tilt) : null;
+  if (b4) {
+    anchor.copy(b4.chest);
+    pelvisLocal.copy(anchor).invert().multiply(b4.pelvis);
+    pelvisQ.setFromRotationMatrix(pelvisLocal);
+  }
   const bridge = about(vec(0, 1.25, -.10), qx(-15 * s.lift));
   T.chest = anchor;
   T.pelvis = anchor.clone().multiply(bridge).multiply(pelvisLocal);
@@ -259,6 +266,7 @@ export function solve(episode, state, time = 0) {
   if (posture === 'side') headQ = qz(7);
   T.head = T.chest.clone().multiply(about(P.head, headQ));
   if (posture === 'prone') T.head = T.chest.clone().multiply(about(vec(0, 1.47, -.04), headQ));
+  if (b4) T.head = b4.head;
   const baseQ = new Quaternion().setFromRotationMatrix(anchor);
   const pelvisWorldQ = new Quaternion().setFromRotationMatrix(T.pelvis);
 
@@ -270,7 +278,7 @@ export function solve(episode, state, time = 0) {
     let knee, ankle, footQ;
     if (posture === 'supine') {
       const slide = s['slide' + S], march = s['march' + S], fall = s['fall' + S];
-      const hipZ = hipRest.clone().applyMatrix4(anchor).z;
+      const hipZ = episode.kit ? 1 - hipRest.y : hipRest.clone().applyMatrix4(anchor).z;
       const target = vec(sign * .095, .078 + .016 * slide + .13 * march, hipZ + .535 + .245 * slide - .07 * march);
       const open = degToRad(58 * fall);
       const wave = s.wave * Math.sin(time * Math.PI * 1.3);
@@ -280,7 +288,8 @@ export function solve(episode, state, time = 0) {
       footQ = qz(-sign * 26 * fall - 16 * wave).multiply(qx(-34 * slide - 6 * march));
       if (s.table > 0) {
         const tap = s['tap' + S], ext = s['ext' + S];
-        const a = 55 * tap + 64 * ext, b = 90 + 55 * tap - 22 * ext;
+        const tuck = s['tuck' + S];
+        const a = 55 * tap + 64 * ext - 38 * tuck, b = 90 + 55 * tap - 22 * ext - 30 * tuck;
         const thighDir = knee.clone().sub(hip).normalize().lerp(legDir(a), s.table).normalize();
         const shinDir = ankle.clone().sub(knee).normalize().lerp(legDir(b), s.table).normalize();
         knee = hip.clone().addScaledVector(thighDir, LENGTHS.thigh);
@@ -368,6 +377,9 @@ export function solve(episode, state, time = 0) {
       ankle = toward(knee, top ? .155 : .075, vec(.66, 0, .75), LENGTHS.shin);
       footQ = base.q.clone().multiply(qx(10));
     }
+    const legKit = episode.kit ? legB4(episode, s, side, sign, hip) : null;
+    if (legKit) ({knee, ankle, footQ} = legKit);
+    if (s.b4Drive > 0 && side === 'l') ({knee, ankle} = driveLeg(s, hip, knee, ankle));
     const thighBase = posture === 'quad' || posture === 'plank' || posture === 'side' ? baseQ : pelvisWorldQ;
     const thighQ = swing(thighBase, hipRest, kneeRest, hip, knee);
     const shinQ = swing(thighQ, kneeRest, ankleRest, knee, ankle);
@@ -468,6 +480,8 @@ export function solve(episode, state, time = 0) {
         target = vec(sign * .275, .082, shoulder.z + .50);
         pole = vec(sign, .15, 0); fingers = vec(sign * .1, .24, 1); palm = vec(0, -1, .24);
     }
+    const armKit = episode.kit ? armB4(episode, s, side, sign, shoulder, joints, T, restingShoulder) : null;
+    if (armKit) ({target, pole, fingers, palm} = armKit);
     const ik = solveIK(shoulder, target, pole, LENGTHS.upper, LENGTHS.fore, [2, 150]);
     const upperQ = swing(baseQ, a, b, shoulder, ik.middle);
     T['upper' + side] = matrix(a, shoulder, upperQ);

@@ -16,6 +16,11 @@ with source.open('rb') as handle:
 names = {'Diaphragm': ('diaphragm', 7000)}
 for side in 'lr':
     names |= {
+        f'Gluteus maximus muscle.{side}': (f'gluteus_{side}', 3500),
+        f'Longissimus thoracis muscle.{side}': (f'erector_lon_{side}', 2500),
+        f'Iliocostalis lumborum muscle.{side}': (f'erector_ill_{side}', 1800),
+        f'Iliocostalis thoracis muscle.{side}': (f'erector_ilt_{side}', 1800),
+        f'Spinalis thoracis muscle.{side}': (f'erector_spi_{side}', 1200),
         f'Quadratus lumborum muscle.{side}': (f'quadratus_{side}', 2500),
         f'Multifidus lumborum muscle.{side}': (f'multifidus_lum_{side}', 2820),
         f'Multifidus thoracis muscle.{side}': (f'multifidus_tho_{side}', 2500),

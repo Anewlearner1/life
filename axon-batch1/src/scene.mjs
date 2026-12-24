@@ -6,6 +6,7 @@ import {pivots as P} from '../axon/src/pose.mjs';
 import meta from '../axon/public/assets/anatomy.json' with {type: 'json'};
 import {episodes, STAGES} from './episodes.mjs';
 import {timeline, FPS} from './timeline.mjs';
+import {loopBand} from './poses-b4.mjs';
 import {solve, stateAt, deformRest, spineBlend, gauss, vec} from './rig.mjs';
 
 const W = 1080, H = 1920, VIEW = {y: 470, w: 1080, h: 790};
@@ -125,7 +126,7 @@ export async function init(canvas) {
     (muscles[group] ??= []).push(strip(o.geometry).applyMatrix4(o.matrixWorld));
   });
   for (const [group, list] of Object.entries(muscles)) {
-    add(mergeGeometries(list), ['diaphragm', 'rectus', 'quadratus'].includes(group) ? gold : goldSheet,
+    add(mergeGeometries(list), ['diaphragm', 'rectus', 'quadratus', 'gluteus', 'erector'].includes(group) ? gold : goldSheet,
       {muscle: group, deform: group === 'diaphragm' ? 'diaphragm' : 'muscle'});
   }
   function addSkin(geometry, options) {
@@ -168,11 +169,21 @@ export async function init(canvas) {
           temp.fromArray(item.rest, i * 3);
           const restY = temp.y;
           deformRest(temp, item.deform, solved.soft);
-          if (item.isBone) temp.applyMatrix4(solved.T[item.bone]);
+          if (item.muscle === 'gluteus') {
+            // Origin follows the pelvis, insertion follows the femur.
+            const thigh = solved.T[temp.x > 0 ? 'thighl' : 'thighr'];
+            const t = T.MathUtils.smoothstep(-restY, -.90, -.74);
+            other.copy(temp).applyMatrix4(thigh);
+            temp.applyMatrix4(solved.T.pelvis).lerp(other, t);
+          } else if (item.isBone) temp.applyMatrix4(solved.T[item.bone]);
           else {
             const [a, b, t] = spineBlend(temp, restY);
             other.copy(temp).applyMatrix4(solved.T[b]);
+            // The neck skin follows the skull where a curl-up or bridge bends the neck.
+            const neck = item.skin && episode.kit && restY > 1.42 ? T.MathUtils.smoothstep(restY, 1.42, 1.50) : 0;
+            const skull = neck ? temp.clone().applyMatrix4(solved.T.head) : null;
             temp.applyMatrix4(solved.T[a]).lerp(other, t);
+            if (skull) temp.lerp(skull, neck);
             if (item.skin && !['quad', 'plank'].includes(episode.posture) && temp.y < .004) temp.y = .004;
           }
           out.setXYZ(i, temp.x, temp.y, temp.z);
@@ -206,7 +217,30 @@ export async function init(canvas) {
   // Anchor for the standing presses: a pole at the body's left, band at chest height.
   const sidePost = episode => vec(1.12, episode.stance === 'kneel' ? .87 : 1.24, .16);
   const anchorOf = episode => episode.band === 'side' ? sidePost(episode) : POST;
+  const loopMesh = new T.Mesh(new T.BufferGeometry(), bandMaterial);
+  scene.add(loopMesh);
+  function setLoop(solved, episode) {
+    loopMesh.visible = episode.band === 'loop';
+    if (!loopMesh.visible) return;
+    loopMesh.geometry.dispose();
+    loopMesh.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(loopBand(solved), true), 72, .011, 10, true);
+  }
+  // Line through both hip joints: shows whether the pelvis stays level.
+  const bar = new T.Mesh(new T.CylinderGeometry(.007, .007, 1, 10), new T.MeshBasicMaterial({color: 0x67eed4, depthTest: false}));
+  bar.renderOrder = 6;
+  scene.add(bar);
+  function setBar(solved, episode, shot) {
+    bar.visible = !!episode.levelBar && shot.cam === 'toes';
+    if (!bar.visible) return;
+    const span = solved.joints.hipl.clone().sub(solved.joints.hipr);
+    bar.position.copy(solved.joints.hipr).addScaledVector(span, .5);
+    bar.quaternion.setFromUnitVectors(vec(0, 1, 0), span.normalize());
+    bar.scale.y = .46;
+    bar.material.color.set(shot.s === 'error' || shot.s === 'hook' ? 0xff6b5e : 0x67eed4);
+  }
   function setBand(solved, episode) {
+    setLoop(solved, episode);
+    if (episode.band === 'loop') { post.visible = strands[0].visible = strands[1].visible = false; return; }
     const side_ = episode.band === 'side', foot = episode.band === 'foot';
     post.visible = !!episode.band && !foot;
     post.position.copy(anchorOf(episode));
@@ -272,15 +306,22 @@ export async function init(canvas) {
       // Whole-body lines and moving limbs must stay in frame.
       if (episode.support === 'foot') focus.push(j.anklel, j.ankler);
       if (propped) focus.push(at('footl', .08, 0, .14), at('footr', -.08, 0, .14));
+      if (episode.kit === 'bridge' || episode.kit === 'curl') focus.push(j.anklel, j.ankler, at('footr', -.08, 0, .14), ...(episode.arms === 'b4thigh' ? [j.wristr] : []));
       if (episode.planted || episode.support) focus.push(j.wristl, j.wristr, j.anklel, j.ankler);
       if (episode.arms === 'bug') focus.push(...(episode.band ? [POST] : []), j.wristl, j.wristr, j.anklel, j.ankler); }
     else if (name === 'top') {
       if (p === 'side') { dir = vec(0, 1, .001); up = vec(0, 0, -1); focus = [all[0], ...trunk, j.kneel, j.kneer, j.wristl]; margin = 1.06; }
       else { dir = vec(0, 1, .001); up = overhead; focus = [all[0], ...trunk, at('pelvis', 0, .72, .05), j.wristl, j.wristr, j.elbowl, j.elbowr]; margin = 1.04; }
+    } else if (name === 'under' && episode.muscle === 'gluteus') { // from below the mat, to see the buttocks
+      dir = vec(-.8, -.5, .3); focus = [trunk[2], trunk[3], j.kneel, j.kneer, at('chest', 0, 1.15, 0)]; margin = 1.12;
     } else if (name === 'under') { // from below the mat, to see the front of the trunk
       dir = vec(-.62, -.72, .3); focus = [...trunk, all[0]]; margin = 1.1;
     } else if (name === 'back') {
       dir = vec(-.42, .86, -.3); focus = trunk; margin = 1.12;
+    } else if (name === 'neck') { // straight side view of head, neck and ribs
+      dir = vec(-1, .1, -.08); focus = [all[0], all[1], all[2], trunk[0], trunk[1], at('chest', 0, 1.15, .1)]; margin = 1.2;
+    } else if (name === 'toes') { // from the foot end: knee direction and level hips
+      dir = vec(-.2, .34, 1); focus = [...trunk, all[0].clone().add(vec(0, .1, 0)), j.kneel, j.kneer, j.anklel, j.ankler, at('footl', .08, 0, .14), at('footr', -.08, 0, .14)]; margin = 1.12;
     } else if (name === 'above') { // straight down, body lying across the screen
       dir = vec(0, 1, 0); up = vec(1, 0, 0); margin = 1.05;
     } else if (name === 'high') { // high front: shows whether chest and hands face forward
@@ -314,6 +355,7 @@ export async function init(canvas) {
       dir = vec(-Math.cos(a), back ? .95 : upright ? .16 : propped ? .3 : p === 'quad' ? .25 : .72, Math.sin(a) * toFeet);
       focus = trunk; margin = 1.22;
     }
+    if (['curl', 'bridge'].includes(episode.kit) && name === 'full') focus = [...focus, all[0].clone().add(vec(0, .16, 0))];
     // Headroom for the labels above a standing figure.
     if (upright && ['full', 'front', 'side'].includes(name)) focus = [...focus, all[0].clone().add(vec(0, .2, 0))];
     if (upright && ['full', 'front'].includes(name)) focus = [...focus, ...post_];
@@ -434,6 +476,7 @@ export async function init(canvas) {
     for (const item of items) if (item.ghost && below) item.ghost.visible = false;
       else if (item.ghost) item.ghost.visible = item.mesh.visible;
     setBand(solved, episode);
+    setBar(solved, episode, shot);
     renderer.render(scene, camera);
 
     const bg = ctx.createRadialGradient(520, 860, 40, 540, 900, 1050);
