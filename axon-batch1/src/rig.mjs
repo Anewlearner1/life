@@ -3,6 +3,7 @@
 import {Vector3, Matrix4, Quaternion, MathUtils} from 'three';
 import {pivots as P, matrix, solveIK, limits} from '../axon/src/pose.mjs';
 import {b4Defaults, trunkB4, legB4, driveLeg, armB4} from './poses-b4.mjs';
+import {defaultsB5, frameB5, legB5, standB5, marchLeg, diagonalHands} from './poses-b5.mjs';
 
 const {clamp, lerp, smoothstep, degToRad} = MathUtils;
 export const vec = (x, y, z) => new Vector3(x, y, z);
@@ -84,13 +85,15 @@ export const defaults = {inhale: 0, shrug: 0, brace: 0, strain: 0, neck: 0, tilt
   sit: 0, sag: 0, lever: 0, rock: 0, armR: 0, armL: 0, legR: 0, legL: 0, twist: 0,
   // Batch 3: rotation and side-bending control.
   hipOpen: 0, sway: 0, tapArmR: 0, tapArmL: 0, press: 0, walk: 0, squat: 0, lean: 0, hipShift: 0,
-  drop: 0, collapse: 0, legUp: 0, ...b4Defaults};
+  drop: 0, collapse: 0, legUp: 0, ...b4Defaults, ...defaultsB5};
 
 // Points in the body's side plane, as world (y, z). Plank: trunk hangs between elbow and knee/foot.
 const HIP = vec(0, P.thighl.y, P.thighl.z), SHOULDER = vec(0, P.upperl.y, P.upperl.z);
 const TRUNK = HIP.distanceTo(SHOULDER), HIP_X = P.thighl.x;
 const ELBOW_Y = .045;
 export function plankFrame(episode, s) {
+  const b5 = frameB5(episode, s, {LENGTHS, TRUNK});
+  if (b5) return b5;
   const onKnees = episode.support === 'knee';
   if (episode.support === 'hand') { // high plank on straight arms; the feet are wider than the hips
     const arm = LENGTHS.upper + LENGTHS.fore - .012, wrist = .085;
@@ -184,8 +187,14 @@ export function solve(episode, state, time = 0) {
     standHip = vec((steps.r.x + steps.l.x) / 2 - .075 * s.hipShift - .035 * s.lean,
       kneeling ? .055 + LENGTHS.thigh - .004 : HIP.y - .018 - .02 * Math.min(1, s.walk) - .15 * s.squat, HIP.z - .10 * s.squat);
   }
+  const extra = stand ? standB5(episode, s) : null;
+  if (extra) {
+    BASE.stand.q.premultiply(extra.chest);
+    standPelvisQ.premultiply(extra.pelvis);
+    standHip.add(extra.hip);
+  }
   const base = prop ? {at: P.chest, q: prop.chestQ(prop.line)} : BASE[posture] ?? {q: qx(MathUtils.radToDeg(pitchOf(plank.hip, plank.shoulder) - pitchOf(HIP, SHOULDER)))};
-  let anchor = plank ? matrix(HIP, plank.hip, qy(-MathUtils.radToDeg(Math.atan(plank.hip.x / TRUNK))).multiply(base.q)) : matrix(P.chest, base.at, base.q);
+  let anchor = plank ? matrix(HIP, plank.hip, qy(-MathUtils.radToDeg(Math.atan(plank.hip.x / TRUNK))).multiply(base.q).multiply(qy(plank.roll ?? 0))) : matrix(P.chest, base.at, base.q);
   const restingShoulder = SHOULDER.clone().applyMatrix4(anchor);
   // Planted quadruped: knees stay put and the hips swing back over them.
   let hipGoal, kneeZ;
@@ -205,7 +214,7 @@ export function solve(episode, state, time = 0) {
     : posture === 'quad' ? qy(15 * s.twist).multiply(qx(-20 * s.round - (tilt < 0 ? 9 * tilt : 0))) 
       : posture === 'side' ? qy(8 * s.roll)
       : stand ? base.q.clone().invert().multiply(standPelvisQ)
-      : plank ? qy(9 * s.sway) : new Quaternion();
+      : plank ? qy(9 * s.sway + (plank.pelvisRoll ?? 0)) : new Quaternion();
   if (posture === 'quad') pelvisQ.premultiply(qy(20 * s.hipOpen));
   if (stand) hipGoal = standHip;
   const sacrum = vec(0, .90, -.10);
@@ -315,7 +324,9 @@ export function solve(episode, state, time = 0) {
       }
     } else if (posture === 'plank') {
       const goal = vec(sign * (episode.support === 'hand' ? .15 : P.shinl.x), plank.root.y, plank.root.z);
-      if (episode.support === 'knee') {
+      if (plank.foot) {
+        ({knee, ankle, footQ} = legB5(episode, s, side, sign, hip, plank, {LENGTHS, solveIK, limits}));
+      } else if (episode.support === 'knee') {
         knee = hip.clone().addScaledVector(goal.sub(hip).normalize(), LENGTHS.thigh);
         ankle = knee.clone().addScaledVector(vec(0, .02, -1).normalize(), LENGTHS.shin);
         footQ = qx(163);
@@ -336,6 +347,7 @@ export function solve(episode, state, time = 0) {
         const ik = solveIK(hip, goal, kneeling ? vec(.05, 1, .6) : vec(sign * .12, 0, 1), LENGTHS.thigh, LENGTHS.shin, limits.knee);
         knee = ik.middle; ankle = ik.end;
         footQ = kneeling ? new Quaternion() : qy(sign * 7);
+        if (episode.b5 === 'march') ({knee, ankle, footQ} = marchLeg(s['march' + S], hip, knee, ankle, footQ, {LENGTHS}));
       }
     } else if (prop) {
       const top = side === 'l', x = prop.hipJoint(sign * HIP_X);
@@ -441,7 +453,7 @@ export function solve(episode, state, time = 0) {
       }
         break;
       case 'hands': {
-        const floor = vec(sign * .17, plank.elbow.y, plank.elbow.z), k = s['tapArm' + S];
+        const floor = vec(sign * .17, plank.elbow.y, plank.elbow.z).add(plank.hand ? plank.hand(side) : vec(0, 0, 0)), k = s['tapArm' + S];
         const touch = chestPoint(-sign * .10, 1.35, .125);
         const between = vec(sign * .11, .27, plank.elbow.z + .03);
         target = floor.multiplyScalar((1 - k) ** 2).addScaledVector(between, 2 * k * (1 - k)).addScaledVector(touch, k * k);
@@ -449,6 +461,10 @@ export function solve(episode, state, time = 0) {
         fingers = vec(0, .22, 1).lerp(vec(-sign, .28, .25), k); palm = vec(0, -1, .22).lerp(vec(0, 1, .1), smoothstep(k, .35, 1));
         break;
       }
+      case 'diagonal':
+        ({target, fingers, palm, pole} = diagonalHands(episode, s, sign, standHip,
+          Object.entries(SIDES).map(([k, g]) => [g, P['upper' + k].clone().add(vec(0, .05 * s.shrug, 0)).applyMatrix4(T.chest)]), LENGTHS.upper + LENGTHS.fore - .008));
+        break;
       case 'pallof':
         target = chestPoint(sign * .055, 1.235, .165).lerp(chestPoint(sign * .055, 1.28, P.upperl.z + .488), s.press);
         pole = dir(sign, -.9, -.2);

@@ -7,6 +7,7 @@
 import {batch2} from './batch2.mjs';
 import {batch3} from './batch3.mjs';
 import {batch4} from './batch4.mjs';
+import {batch5} from './batch5.mjs';
 
 export const STAGES = {
   hook: ['WATCH THIS', '先看這個'],
@@ -224,4 +225,4 @@ const batch1 = [
   },
 ];
 
-export const episodes = [...batch1, ...batch2, ...batch3, ...batch4];
+export const episodes = [...batch1, ...batch2, ...batch3, ...batch4, ...batch5];

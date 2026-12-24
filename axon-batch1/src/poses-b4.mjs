@@ -13,7 +13,7 @@ const ARM = P.upperl.distanceTo(P.forel) + P.forel.distanceTo(P.handl);
 const SACRUM = vec(0, .90, -.10), HIP = vec(0, P.thighl.y, P.thighl.z), SHOULDER = vec(0, P.upperl.y, P.upperl.z);
 
 export const b4Defaults = {b4Curl: 0, b4Turn: 0, b4Tail: 0, b4Chin: 0, b4Pull: 0, b4Fling: 0, tuckR: 0, tuckL: 0,
-  b4Lift: 0, b4Cave: 0, b4Dip: 0, b4StagR: 0, b4StagL: 0, b4Drive: 0};
+  b4Lift: 0, b4Cave: 0, b4Dip: 0, b4StagR: 0, b4StagL: 0, b4Drive: 0, b4Single: 0, b4Turnout: 0, b4Prone: 0};
 
 // Bridge: heels sit under the knees at the top; a staggered foot moves further away.
 const FOOT_Z = .52, FOOT_Y = .078, WIDTH = .10;
@@ -27,6 +27,10 @@ export function trunkB4(episode, s, rest, tilt) {
       .multiply(about(vec(0, 1.2, -.09), qy(24 * s.b4Turn)));
     const pelvis = rest.clone().multiply(about(vec(0, 1.05, -.10), qx(-27 * s.b4Tail))).multiply(about(SACRUM, qx(-11 * tilt)));
     return {chest, pelvis, head: headB4(s, chest)};
+  }
+  if (episode.kit === 'prone') { // pelvis and legs stay down; the ribs float up from the waist
+    const chest = rest.clone().multiply(about(vec(0, 1.08, -.04), qx(-13 * s.b4Prone)));
+    return {chest, pelvis: rest.clone(), head: chest.clone().multiply(about(vec(0, 1.47, -.04), qx(-9 - 38 * s.neck)))};
   }
   if (episode.kit !== 'bridge') return null;
   const build = angle => {
@@ -63,7 +67,17 @@ function headB4(s, chest) {
 
 export function legB4(episode, s, side, sign, hip) {
   if (episode.kit !== 'bridge') return null;
-  const ik = solveIK(hip, footGoal(s, side, sign), kneePole(s, sign), THIGH, SHIN, limits.knee);
+  const march = s['march' + side.toUpperCase()];
+  const goal = footGoal(s, side, sign).add(vec(0, .11 * march, -.02 * march));
+  const ik = solveIK(hip, goal, kneePole(s, sign), THIGH, SHIN, limits.knee);
+  if (side === 'r' && s.b4Single > 0) { // free leg: straight, thigh parallel to the other thigh
+    const k = s.b4Single, thigh = ik.middle.clone().sub(hip).normalize();
+    thigh.x -= .28 * s.b4Turnout; thigh.normalize();
+    const shin = ik.end.clone().sub(ik.middle).normalize().lerp(thigh, k).normalize();
+    const knee = hip.clone().addScaledVector(thigh, THIGH);
+    const pitch = new Quaternion().setFromUnitVectors(vec(0, -1, 0), thigh).multiply(qy(-38 * s.b4Turnout)).multiply(qx(18));
+    return {knee, ankle: knee.clone().addScaledVector(shin, SHIN), footQ: new Quaternion().slerp(pitch, k)};
+  }
   return {knee: ik.middle, ankle: ik.end, footQ: new Quaternion()};
 }
 
@@ -81,6 +95,12 @@ export function driveLeg(s, hip, knee, ankle) {
 export function armB4(episode, s, side, sign, shoulder, joints, T, restShoulder) {
   const headDir = (x, y, z) => vec(x, y, z).applyQuaternion(new Quaternion().setFromRotationMatrix(T.head));
   const chestDir = (x, y, z) => vec(x, y, z).applyQuaternion(new Quaternion().setFromRotationMatrix(T.chest));
+  if (episode.kit === 'prone') { // forehead rests on the hands, so the hands travel with the ribs
+    const move = T.chest.clone().multiply(T.pelvis.clone().invert());
+    const q = new Quaternion().setFromRotationMatrix(move);
+    return {target: vec(sign * .075, side === 'l' ? .085 : .07, .585).applyMatrix4(move),
+      pole: vec(sign, .25, -.15), fingers: vec(-sign, .2, .12).applyQuaternion(q), palm: vec(-sign * .2, -1, 0).applyQuaternion(q)};
+  }
   if (episode.arms === 'b4down') return {
     target: vec(sign * .275, .082, restShoulder.z + .485), pole: vec(sign, .15, 0),
     fingers: vec(sign * .1, .24, 1), palm: vec(0, -1, .24)};
