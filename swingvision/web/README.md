@@ -9,7 +9,7 @@
 - `coach.js`：一次只練一項的教練規則、大字畫面、語音
 - `pose-worker.js`：在背景執行姿勢模型
 - `app.js` / `index.html` / `style.css`：介面
-- `demo/`：兩顆示範發球（由這個網頁自己的引擎分析出來）
+- `demo/`：兩顆示範發球（由這個網頁自己的引擎分析出來）；三段 Alcaraz 慢動作
 - `vendor/`、`models/`：MediaPipe Tasks Vision 0.10.14 與 pose_landmarker_full（Apache 2.0）。
   `pose_full.txt` 是模型的 base64，因為頁面主機不提供 `.bin` / `.task` 檔。
 
@@ -22,7 +22,7 @@ repo 的 Settings → Pages → Deploy from a branch，選這個分支和 `/ (ro
 ## 和偶像的風格比對
 
 `style.js` 量六個特徵並和 `style-data.js` 的參考值比，`match.js` 畫出結果。參考值也是用同一套程式量的。
-風格 1 來自 Wikimedia Commons 上三顆 CC BY-SA 4.0 影片裡的發球（出處和每顆的數字寫在 `style-data.js`），只存測量值和自己畫的人形，不含影片畫面。
+風格 1 來自 Wikimedia Commons 上三顆 CC BY-SA 4.0 影片裡的發球（出處和每顆的數字寫在 `style-data.js`），首頁的三段慢動作（`demo/serve.mp4`、`forehand.mp4`、`backhand.mp4`）剪自其中的 26 和 36 號影片，裁切、放慢、去聲音，同樣以 CC BY-SA 4.0 授權。
 分數公式和容許差距是我們自訂的。檢查結果：三顆參考發球互比 95–97 分；同一顆練習發球從檔案和現場相機量到 60–63 分；同場對手約 87 分，所以分不出是哪位職業選手。
 
 ### 正拍與反拍

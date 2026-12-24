@@ -4,38 +4,29 @@ import { compare, readStyle, untangle, TRAITS, FH_TRAITS, BH_TRAITS } from './st
 import { STYLE, FOREHAND, BACKHAND } from './style-data.js';
 
 const KIND = {
-  serve: { style: STYLE, traits: TRAITS, tiles: ['Toss hand up', 'Deepest bend'], text: 'Early toss arm, a deep bend and tilted shoulders, then a fast push up.' },
-  forehand: { style: FOREHAND, traits: FH_TRAITS, tiles: ['Turned', 'Finish'], text: 'A big shoulder turn with the free arm stretched across, then a long swing from low to high.' },
-  backhand: { style: BACKHAND, traits: BH_TRAITS, tiles: ['Turned', 'Finish'], text: 'Two hands. A wide step in, the top arm reaching far back, then a compact swing up through the ball.' },
+  serve: { style: STYLE, traits: TRAITS, still: 1.8, tiles: ['Toss hand up', 'Deepest bend'], text: 'Early toss arm, a deep bend and tilted shoulders, then a fast push up.' },
+  forehand: { style: FOREHAND, traits: FH_TRAITS, still: 1.3, tiles: ['Turned', 'Finish'], text: 'A big shoulder turn with the free arm stretched across, then a long swing from low to high.' },
+  backhand: { style: BACKHAND, traits: BH_TRAITS, still: 1.5, tiles: ['Turned', 'Finish'], text: 'Two hands. A wide step in, the top arm reaching far back, then a compact swing up through the ball.' },
 };
 const kindOf = S => KIND[S.kind || 'serve'];
 
 const $ = id => document.getElementById(id), SW = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15], mid = (p, a, b) => p[a].map((v, i) => (v + p[b][i]) / 2);
 
-/* ---------- drawn figure ---------- */
+/* ---------- the clip in the hero: the player himself, in slow motion ---------- */
 function limb(x, P, list, col, w) { x.strokeStyle = col; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; for (const l of list) { x.beginPath(); for (const i of l) x.lineTo(...P[i]); x.stroke(); } }
-function figure(cv, t, F) {
-  const i = Math.min(F.frames.length - 1, Math.max(0, t)), a = Math.floor(i), b = Math.min(F.frames.length - 1, a + 1), u = i - a, W = cv.width = Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1)), H = cv.height = Math.round(W * 4 / 3), x = cv.getContext('2d'), k = H * (F.scale || .415) / 1000;
-  const at = (X, Y) => [W * (F.scale ? .5 : .43) + X * k, H * .945 - Y * k], mix = (p, q, n) => p[n] + (q[n] - p[n]) * u, P = Array.from({ length: 18 }, (_, j) => at(mix(F.frames[a], F.frames[b], 2 * j), mix(F.frames[a], F.frames[b], 2 * j + 1)));
-  x.fillStyle = '#10346f'; x.fillRect(0, 0, W, H); x.fillStyle = '#17498f'; x.fillRect(0, H * .9, W, H * .1); x.fillStyle = '#fff'; x.fillRect(0, H * .895, W, H * .008);
-  x.strokeStyle = '#dcf04a88'; x.lineWidth = W * .007; x.setLineDash([W * .012, W * .02]); x.beginPath(); for (let f = F.rise; f <= Math.min(a, F.contact); f++) if (F.ball[f]) x.lineTo(...at(...F.ball[f])); x.stroke(); x.setLineDash([]);
-  const w = W * .042; limb(x, P, [[5, 11], [6, 12], [5, 6], [11, 12]], '#c9dcf7', w); x.fillStyle = '#c9dcf7'; x.beginPath(); for (const j of [5, 6, 12, 11]) x.lineTo(...P[j]); x.fill();
-  limb(x, P, [[12, 14, 16]], '#a9c6ee', w); limb(x, P, [[11, 13, 15]], '#fff', w); limb(x, P, [[5, 7, 9]], '#fff', w * .8);
-  x.fillStyle = '#fff'; x.beginPath(); const n = mid(P, 5, 6), h = P[0]; x.arc(h[0] * .8 + n[0] * .2, h[1] * .9 + n[1] * .1 - w * .3, w * 1.15, 0, 7); x.fill();
-  const g = P[10], q = P[17], L = Math.hypot(q[0] - g[0], q[1] - g[1]) || 1, d = [(q[0] - g[0]) / L, (q[1] - g[1]) / L], r = Math.max(L * .5, w * .9), c = [q[0] - d[0] * r * .55, q[1] - d[1] * r * .55];
-  x.strokeStyle = '#dcf04a'; x.lineWidth = w * .3; x.beginPath(); x.moveTo(...g); x.lineTo(c[0] - d[0] * r * .55, c[1] - d[1] * r * .55); x.stroke(); x.beginPath(); x.ellipse(c[0], c[1], r * .58, r * .4, Math.atan2(d[1], d[0]), 0, 7); x.stroke();
-  limb(x, P, [[6, 8, 10]], '#a9c6ee', w * .8);
-  const B = F.ball[a], C = F.ball[b]; if (B) { const z = at(...(C ? [mix(B, C, 0), mix(B, C, 1)] : B)); x.fillStyle = '#dcf04a'; x.beginPath(); x.arc(...z, w * .55, 0, 7); x.fill(); }
-}
-export function hero(cv, btn) {
-  let F = STYLE.figure, end = F.frames.length - 1; const still = matchMedia('(prefers-reduced-motion: reduce)').matches, show = () => figure(cv, t, F); let t = still ? F.coil : 0, on = !still, last = 0, hold = 0, seen = true;
-  const label = () => { btn.textContent = on ? 'Pause' : 'Play'; };
-  const tick = now => { if (!on || !seen) return; const dt = Math.min(100, now - last) / 1000; last = now; if (hold > 0) hold -= dt; else { t += dt * 30 * (F.scale ? .28 : .5); if (t >= end) { t = end; hold = 1.2; show(); t = 0; requestAnimationFrame(tick); return; } show(); } requestAnimationFrame(tick); };
-  const go = () => { last = performance.now(); requestAnimationFrame(tick); };
-  btn.onclick = () => { on = !on; label(); if (on) go(); }; label(); show(); if (on) go();
-  new ResizeObserver(show).observe(cv); new IntersectionObserver(e => { const v = e[0].isIntersecting; if (v && !seen && on) { seen = v; go(); } seen = v; }).observe(cv);
+export function hero(v, btn) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, clips = {}; let on = !still, seen = true, now = 'serve';
+  const label = () => { btn.textContent = on ? 'Pause' : 'Play'; }, sync = () => { if (on && seen) v.play().catch(e => { if (e.name === 'NotAllowedError') { on = false; label(); } }); else v.pause(); };
+  // read as a whole file, so it also plays from the saved copy when there is no signal
+  const load = async kind => {
+    now = kind; v.setAttribute('aria-label', `Carlos Alcaraz hitting a ${kind} in slow motion`);
+    try { clips[kind] ||= URL.createObjectURL(new Blob([await (await fetch(`demo/${kind}.mp4`)).arrayBuffer()], { type: 'video/mp4' })); } catch { btn.hidden = true; return; }
+    if (now !== kind) return; btn.hidden = false; v.src = clips[kind]; v.onloadedmetadata = () => { if (!on) v.currentTime = KIND[kind].still; }; sync();
+  };
+  btn.onclick = () => { on = !on; label(); sync(); }; label(); load('serve');
+  new IntersectionObserver(e => { seen = e[0].isIntersecting; sync(); }).observe(v);
   // called when another stroke is picked
-  return kind => { const { style, text } = KIND[kind]; F = style.figure; end = F.frames.length - 1; t = on ? 0 : F.coil; hold = 0; show(); $('figname').textContent = 'Style: ' + style.name; $('figtext').textContent = `${text} Measured from ${style.count} by Carlos Alcaraz at the 2026 US Open. Not affiliated with or endorsed by him.`; cv.setAttribute('aria-label', `Drawn figure hitting a ${kind} in the ${style.name} style`); };
+  return kind => { const { style, text } = KIND[kind]; $('figname').textContent = 'Style: ' + style.name; $('figtext').textContent = `${text} Measured from ${style.count} by Carlos Alcaraz at the 2026 US Open. Not affiliated with or endorsed by him.`; load(kind); };
 }
 
 /* ---------- the style over your frame ---------- */

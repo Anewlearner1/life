@@ -137,7 +137,7 @@ progress::-webkit-progress-bar{background:var(--fill)}progress::-webkit-progress
 .foot{background:#0d2447;color:#dbe7f8;font-size:.9rem;padding:22px 0}.foot a{color:inherit}
 .brand{font-weight:800;font-size:19px;margin:0 0 10px}.fine{font-size:15px;margin:0;opacity:.92}
 .lead h1{font-size:clamp(42px,7vw,76px);max-width:9em;text-wrap:balance}.lead #start2{min-height:60px}
-.stylebox{width:100%;max-width:440px;justify-self:center;background:#0a1f42;border-radius:18px;overflow:hidden}.stylebox canvas{aspect-ratio:3/4}.stylebox p{margin:0;padding:0 16px 16px;font-size:14.5px;line-height:1.45;color:#dbe7f8}
+.stylebox{width:100%;max-width:440px;justify-self:center;background:#0a1f42;border-radius:18px;overflow:hidden}.stylebox video{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#8299b8}.stylebox .credit{font-size:13px;opacity:.85}.credit a{color:inherit}.stylebox p{margin:0;padding:0 16px 16px;font-size:14.5px;line-height:1.45;color:#dbe7f8}
 .cap2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 8px 16px}.cap2 b{font-size:19px}
 .livesec h2{font-size:clamp(30px,4.4vw,46px);line-height:1.08}
 .match .chips{margin-bottom:18px}.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,56px);align-items:start}
