@@ -21,8 +21,10 @@ for (const node of doc.getRoot().listNodes()) {
 }
 const TRUNK = new Set(['pelvis', 'chest', 'lumbar1', 'lumbar2', 'lumbar3', 'lumbar4', 'lumbar5']);
 
+// Optional argument: comma-separated ids, so parts can run side by side.
+const wanted = process.argv[2]?.split(',');
 const report = [];
-for (const episode of episodes) {
+for (const episode of episodes.filter(e => !wanted || wanted.includes(e.id))) {
   const plan = timeline(episode, durations);
   const m = {id: episode.id, seconds: +plan.seconds.toFixed(2), frames: plan.frames, maxSegmentErrorM: 0,
     maxReachGapM: 0, maxJointStepM: 0, lowestBoneM: Infinity, lowestBone: '', minVoiceMarginS: Infinity};
@@ -61,8 +63,8 @@ for (const episode of episodes) {
   report.push(m);
 }
 await mkdir(root + 'output', {recursive: true});
-await writeFile(root + 'output/verify-report.json', JSON.stringify(report, null, 2) + '\n');
-console.table(report);
+if (!wanted) await writeFile(root + 'output/verify-report.json', JSON.stringify(report, null, 2) + '\n');
+for (const m of report) console.log(JSON.stringify(m));
 const failed = report.filter(m => m.maxSegmentErrorM > .001 || m.maxReachGapM > .03 || m.maxJointStepM > .05 || m.lowestBoneM < -.02);
 assert.deepEqual(failed.map(m => m.id), [], 'episodes outside tolerance');
 console.log('PASS');

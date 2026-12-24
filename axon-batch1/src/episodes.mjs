@@ -4,6 +4,8 @@
 // Shot fields: s=stage, en, zh, set=pose targets, cam=camera preset, move=seconds to reach the pose,
 // hold=minimum shot seconds, note=storyboard direction.
 
+import {batch2} from './batch2.mjs';
+
 export const STAGES = {
   hook: ['WATCH THIS', '先看這個'],
   target: ['TARGET MUSCLE', '目標肌群'],
@@ -18,7 +20,7 @@ export const STAGES = {
 
 const shot = (s, en, zh, set, cam, note, extra = {}) => ({s, en, zh, set, cam, note, ...extra});
 
-export const episodes = [
+const batch1 = [
   {
     id: 'EP01', dose: '5 次慢呼吸', title: 'SUPINE 360 BREATHING', zh: '仰躺環周呼吸', level: 'L1', gear: '瑜伽墊',
     muscle: 'diaphragm', muscleName: ['DIAPHRAGM', '橫膈膜'], posture: 'supine', arms: 'ribs',
@@ -219,3 +221,5 @@ export const episodes = [
     ],
   },
 ];
+
+export const episodes = [...batch1, ...batch2];

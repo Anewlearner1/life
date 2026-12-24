@@ -77,7 +77,36 @@ export const BASE = {
 
 export const defaults = {inhale: 0, shrug: 0, brace: 0, strain: 0, neck: 0, tilt: 0, lift: 0, round: 0,
   roll: 0, fallR: 0, fallL: 0, slideR: 0, slideL: 0, marchR: 0, marchL: 0, wave: 0,
-  clockX: 0, clockY: 0, circle: 0, clockShow: 0};
+  clockX: 0, clockY: 0, circle: 0, clockShow: 0,
+  // Batch 2: dead-bug limbs, plank, quadruped reaches.
+  up: 0, overR: 0, overL: 0, pull: 0, table: 0, tapR: 0, tapL: 0, extR: 0, extL: 0,
+  sit: 0, sag: 0, lever: 0, rock: 0, armR: 0, armL: 0, legR: 0, legL: 0, twist: 0};
+
+// Points in the body's side plane, as world (y, z). Plank: trunk hangs between elbow and knee/foot.
+const HIP = vec(0, P.thighl.y, P.thighl.z), SHOULDER = vec(0, P.upperl.y, P.upperl.z);
+const TRUNK = HIP.distanceTo(SHOULDER);
+const ELBOW_Y = .045;
+export function plankFrame(episode, s) {
+  const onKnees = episode.support === 'knee';
+  const root = onKnees ? vec(0, .055, -.62) : vec(0, .172, -.95);
+  const leg = onKnees ? LENGTHS.thigh : LENGTHS.thigh + LENGTHS.shin - .002;
+  const rise = onKnees ? lerp(15.5, 52, s.sit) : lerp(6.3, 5.2, s.lever) - 4.6 * s.sag;
+  const point = (from, length, deg) => from.clone().add(vec(0, length * Math.sin(degToRad(deg)), length * Math.cos(degToRad(deg))));
+  // Elbow position comes from the ideal straight line, so it never moves with the error.
+  const line = onKnees ? 15.5 : 6.3;
+  const ideal = point(root, leg + TRUNK, line);
+  const elbow = vec(0, ELBOW_Y, ideal.z + .15 * s.lever);
+  const hip = point(root, leg, rise);
+  // Shoulder = intersection of trunk length from the hip and upper-arm length from the elbow.
+  const gap = elbow.clone().sub(hip), d = Math.min(gap.length(), TRUNK + LENGTHS.upper - .001);
+  const along = (TRUNK ** 2 - LENGTHS.upper ** 2 + d * d) / (2 * d);
+  const off = Math.sqrt(Math.max(0, TRUNK ** 2 - along ** 2));
+  const u = gap.normalize();
+  const shoulder = hip.clone().addScaledVector(u, along).add(vec(0, u.z * off, -u.y * off));
+  return {root, hip, shoulder, elbow};
+}
+const pitchOf = (a, b) => Math.atan2(b.z - a.z, b.y - a.y);
+const legDir = deg => vec(0, Math.cos(degToRad(deg)), Math.sin(degToRad(deg)));
 
 export function solve(episode, state, time = 0) {
   const s = {...defaults, ...state};
@@ -85,18 +114,44 @@ export function solve(episode, state, time = 0) {
   const T = {}, joints = {};
   const tilt = clamp(s.tilt + s.clockY * .9, -1.3, 1.3);
   const soft = {inhale: s.inhale, shrug: s.shrug, brace: s.brace, strain: s.strain, round: s.round,
-    arch: posture === 'supine' ? .010 - (tilt > 0 ? tilt * .020 : tilt * .055) : 0, prone: posture === 'prone'};
+    arch: posture === 'supine' ? .010 - (tilt > 0 ? tilt * .020 : tilt * .055)
+      : posture === 'plank' ? .055 * s.sag : posture === 'quad' && tilt < 0 ? -.05 * tilt : 0, prone: posture === 'prone'};
 
   // ---- trunk -------------------------------------------------------------
-  const base = BASE[posture];
-  let anchor = matrix(P.chest, base.at, base.q);
+  const plank = posture === 'plank' ? plankFrame(episode, s) : null;
+  const base = BASE[posture] ?? {q: qx(MathUtils.radToDeg(pitchOf(plank.hip, plank.shoulder) - pitchOf(HIP, SHOULDER)))};
+  let anchor = plank ? matrix(HIP, plank.hip, base.q) : matrix(P.chest, base.at, base.q);
+  const restingShoulder = SHOULDER.clone().applyMatrix4(anchor);
+  // Planted quadruped: knees stay put and the hips swing back over them.
+  let hipGoal, kneeZ;
+  if (episode.planted) {
+    const hip = HIP.clone().applyMatrix4(anchor);
+    const start = Math.acos(clamp((hip.y - .055) / LENGTHS.thigh, -1, 1));
+    kneeZ = hip.z - LENGTHS.thigh * Math.sin(start);
+    const swingBack = lerp(-start, degToRad(42), s.rock);
+    hipGoal = vec(0, .055 + LENGTHS.thigh * Math.cos(swingBack), kneeZ - LENGTHS.thigh * Math.sin(swingBack));
+    anchor.multiply(about(vec(0, 1.2, -.03), qy(-24 * s.twist)));
+  }
   if (posture === 'supine') anchor.multiply(about(vec(0, 1.2, -.12), qy(-s.roll * 11 + s.clockX * 2)));
   if (posture === 'side') anchor.multiply(about(vec(0, 1.2, -.03), qy(40 * s.roll)));
   const pelvisQ = posture === 'supine'
     ? qy(-16 * s.roll + 9 * s.clockX).multiply(qx(-11 * tilt))
-    : posture === 'quad' ? qx(-20 * s.round) : posture === 'side' ? qy(8 * s.roll) : new Quaternion();
+    : posture === 'quad' ? qy(15 * s.twist).multiply(qx(-20 * s.round - (tilt < 0 ? 9 * tilt : 0))) : posture === 'side' ? qy(8 * s.roll) : new Quaternion();
   const sacrum = vec(0, .90, -.10);
   const pelvisLocal = about(sacrum, pelvisQ);
+  if (hipGoal) {
+    const hip = HIP.clone().applyMatrix4(anchor.clone().multiply(pelvisLocal));
+    anchor.premultiply(new Matrix4().makeTranslation(0, hipGoal.y - hip.y, hipGoal.z - hip.z));
+    // Hands stay planted: if the arms run out of length, the chest lowers around the hips.
+    const wrist = vec(0, .085, restingShoulder.z + .015), reach = LENGTHS.upper + LENGTHS.fore - .012;
+    const lowered = deg => about(hipGoal, qx(deg)).multiply(anchor);
+    const over = deg => SHOULDER.clone().applyMatrix4(lowered(deg)).distanceTo(wrist) > reach;
+    if (over(0)) {
+      let low = 0, high = 30;
+      for (let i = 0; i < 24; i++) { const mid = (low + high) / 2; if (over(mid)) low = mid; else high = mid; }
+      anchor.copy(lowered(high));
+    }
+  }
   const bridge = about(vec(0, 1.25, -.10), qx(-15 * s.lift));
   T.chest = anchor;
   T.pelvis = anchor.clone().multiply(bridge).multiply(pelvisLocal);
@@ -132,12 +187,43 @@ export function solve(episode, state, time = 0) {
       const ik = solveIK(hip, target, pole, LENGTHS.thigh, LENGTHS.shin, limits.knee);
       knee = ik.middle; ankle = ik.end;
       footQ = qz(-sign * 26 * fall - 16 * wave).multiply(qx(-34 * slide - 6 * march));
+      if (s.table > 0) {
+        const tap = s['tap' + S], ext = s['ext' + S];
+        const a = 55 * tap + 64 * ext, b = 90 + 55 * tap - 22 * ext;
+        const thighDir = knee.clone().sub(hip).normalize().lerp(legDir(a), s.table).normalize();
+        const shinDir = ankle.clone().sub(knee).normalize().lerp(legDir(b), s.table).normalize();
+        knee = hip.clone().addScaledVector(thighDir, LENGTHS.thigh);
+        ankle = knee.clone().addScaledVector(shinDir, LENGTHS.shin);
+        footQ.slerp(qx(b - 180 + 18 * (1 - tap)), s.table);
+      }
     } else if (posture === 'quad') {
       const drop = hip.y - .055, side_ = sign * .09 - hip.x;
       knee = vec(sign * .09, .055, hip.z - Math.sqrt(Math.max(0, LENGTHS.thigh ** 2 - drop ** 2 - side_ ** 2)));
       knee = hip.clone().addScaledVector(knee.sub(hip).normalize(), LENGTHS.thigh);
       ankle = knee.clone().addScaledVector(vec(0, .02, -1).normalize(), LENGTHS.shin);
       footQ = qx(163);
+      if (episode.planted) {
+        const reach = s['leg' + S];
+        knee = vec(hip.x + sign * .034, .055, kneeZ);
+        const down = knee.sub(hip).normalize();
+        const angle = lerp(Math.atan2(-down.z, -down.y), degToRad(90), reach);
+        const thighDir = vec(down.x * (1 - Math.min(1, reach)), -Math.cos(angle), -Math.sin(angle)).normalize();
+        const shinDir = vec(0, .02 + .32 * Math.max(0, reach - 1), -1).normalize();
+        knee = hip.clone().addScaledVector(thighDir, LENGTHS.thigh);
+        ankle = knee.clone().addScaledVector(shinDir, LENGTHS.shin);
+        footQ = qx(lerp(163, 98, clamp(reach, 0, 1)));
+      }
+    } else if (posture === 'plank') {
+      const goal = vec(sign * (P.shinl.x), plank.root.y, plank.root.z);
+      if (episode.support === 'knee') {
+        knee = hip.clone().addScaledVector(goal.sub(hip).normalize(), LENGTHS.thigh);
+        ankle = knee.clone().addScaledVector(vec(0, .02, -1).normalize(), LENGTHS.shin);
+        footQ = qx(163);
+      } else {
+        const ik = solveIK(hip, goal, vec(0, -1, 0), LENGTHS.thigh, LENGTHS.shin, limits.knee);
+        knee = ik.middle; ankle = ik.end;
+        footQ = qx(60);
+      }
     } else if (posture === 'prone') {
       knee = hip.clone().addScaledVector(vec(sign * .05, -.11, -1).normalize(), LENGTHS.thigh);
       ankle = knee.clone().addScaledVector(vec(sign * .03, -.05, -1).normalize(), LENGTHS.shin);
@@ -154,7 +240,7 @@ export function solve(episode, state, time = 0) {
       ankle = toward(knee, top ? .155 : .075, vec(.66, 0, .75), LENGTHS.shin);
       footQ = base.q.clone().multiply(qx(10));
     }
-    const thighBase = posture === 'quad' || posture === 'side' ? baseQ : pelvisWorldQ;
+    const thighBase = posture === 'quad' || posture === 'plank' || posture === 'side' ? baseQ : pelvisWorldQ;
     const thighQ = swing(thighBase, hipRest, kneeRest, hip, knee);
     const shinQ = swing(thighQ, kneeRest, ankleRest, knee, ankle);
     T['thigh' + side] = matrix(hipRest, hip, thighQ);
@@ -167,6 +253,7 @@ export function solve(episode, state, time = 0) {
 
   // ---- arms --------------------------------------------------------------
   for (const [side, sign] of Object.entries(SIDES)) {
+    const S = side.toUpperCase();
     const a = P['upper' + side], b = P['fore' + side], c = P['hand' + side];
     const shoulder = a.clone().add(vec(0, .05 * s.shrug, 0)).applyMatrix4(T.chest);
     const chestPoint = (x, y, z) => deformRest(vec(x, y, z), 'bone', soft).applyMatrix4(T.chest);
@@ -186,8 +273,32 @@ export function solve(episode, state, time = 0) {
         pole = vec(sign, .25, -.15); fingers = vec(-sign, .2, .12); palm = vec(-sign * .2, -1, 0);
         break;
       case 'support':
-        target = vec(sign * .17, .085, shoulder.z + .015);
+        target = vec(sign * .17, .085, (episode.planted ? restingShoulder.z : shoulder.z) + .015);
         pole = vec(sign * .25, 0, -1); fingers = vec(0, .22, 1); palm = vec(0, -1, .22);
+        if (s['arm' + S] > 0) {
+          // Sweep the arm forward around the shoulder rather than straight through it.
+          const k = s['arm' + S], from = target.clone().sub(shoulder);
+          const angle = lerp(Math.atan2(from.z, -from.y), degToRad(92), k);
+          const length = lerp(Math.hypot(from.y, from.z), .52, Math.min(1, k * 2.5));
+          target = shoulder.clone().add(vec(lerp(from.x, 0, k), -Math.cos(angle) * length, Math.sin(angle) * length));
+          palm.lerp(vec(-sign, -.4, 0), k); fingers.lerp(vec(0, .02, 1), k);
+        }
+        break;
+      case 'bug': {
+        const angle = degToRad(-90 + 90 * s.up + 76 * s['over' + S] + (episode.band ? 24 * s.up - 68 * s.pull : 0));
+        const along = vec(sign * .06 * (1 - s.up), Math.cos(angle), -Math.sin(angle)).normalize();
+        target = shoulder.clone().addScaledVector(along, .528);
+        target.y = Math.max(target.y, .085);
+        pole = vec(sign, -.2, 0); fingers = along; palm = vec(-sign, 0, 0);
+        if (s.up < 1) palm.lerp(vec(0, -1, 0), 1 - s.up);
+        break;
+      }
+      case 'forearm': {
+        const elbow = shoulder.clone().add(vec(sign * .008, plank.elbow.y - shoulder.y, plank.elbow.z - shoulder.z)
+          .normalize().multiplyScalar(LENGTHS.upper));
+        target = elbow.clone().add(vec(-sign * .10, .035, 1).normalize().multiplyScalar(LENGTHS.fore));
+        pole = elbow.clone().sub(shoulder); fingers = vec(-sign * .1, .22, 1); palm = vec(0, -1, .22);
+      }
         break;
       case 'side':
         if (side === 'r') {

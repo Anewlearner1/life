@@ -14,19 +14,21 @@ if (process.argv[2] === 'lines') {
   const clock = f => `${String(Math.floor(f / FPS / 60)).padStart(2, '0')}:${(f / FPS % 60).toFixed(1).padStart(4, '0')}`;
   const stamp = f => `00:${String(Math.floor(f / FPS / 60)).padStart(2, '0')}:${(f / FPS % 60).toFixed(3).padStart(6, '0').replace('.', ',')}`;
   await mkdir(root + 'srt', {recursive: true});
-  let md = `# AXON Batch 1（EP01–EP10）腳本與分鏡
+  const timelines = episodes.map(e => ({e, t: timeline(e, durations)}));
+  for (const [batch, file] of [[1, 'STORYBOARD.md'], [2, 'STORYBOARD-batch2.md']]) {
+  const lines = timelines.slice(batch * 10 - 10, batch * 10);
+  let md = `# AXON Batch ${batch}（${lines[0].e.id}–${lines.at(-1).e.id}）腳本與分鏡
 
 規格：1080 × 1920、30 fps、英文女聲、英文與繁中雙語字幕。鈷藍半透明人體，只點亮目標肌群（亮色為示意，不代表肌電或用力程度）。
 每支結構：提問開場 → 目標肌群環繞 → 準備姿勢 → 正確示範 → 錯誤慢動作 → 修正 → 正確重播 → 份量 → 下一步。
 
-此文件由 \`src/episodes.mjs\` 產生；要改台詞或鏡頭請改該檔。
+此文件由 \`src/${batch === 1 ? 'episodes' : 'batch2'}.mjs\` 產生；要改台詞或鏡頭請改該檔。
 
 ## 總表
 
 | 集數 | 動作 | 目標肌群 | 正確提示 | 錯誤示範 | 長度 |
 |---|---|---|---|---|---|
 `;
-  const lines = episodes.map(e => ({e, t: timeline(e, durations)}));
   for (const {e, t} of lines) md += `| ${e.id} | ${e.zh} | ${e.muscleName[1]} | ${e.cue} | ${e.error} | ${t.seconds.toFixed(1)} 秒 |\n`;
   for (const {e, t} of lines) {
     md += `\n## ${e.id} ${e.zh}（${e.title}）\n\n${e.level}｜${e.gear}｜目標：${e.muscleName[1]}｜${t.seconds.toFixed(1)} 秒\n\n| 時間 | 段落 | 英文旁白與字幕 | 繁中字幕 | 鏡頭與動作 |\n|---|---|---|---|---|\n`;
@@ -37,8 +39,9 @@ if (process.argv[2] === 'lines') {
     }
     await writeFile(`${root}srt/${e.id}.srt`, '﻿' + srt);
   }
-  await writeFile(root + 'STORYBOARD.md', md);
-  await writeFile(root + 'build/timeline.json', JSON.stringify(lines.map(({e, t}) => ({id: e.id, lead: LEAD, frames: t.frames,
+  await writeFile(root + file, md);
+  }
+  await writeFile(root + 'build/timeline.json', JSON.stringify(timelines.map(({e, t}) => ({id: e.id, lead: LEAD, frames: t.frames,
     shots: t.shots.map(({key, s, start, frames}) => ({key, s, start, frames}))}))));
-  console.log(lines.map(({e, t}) => `${e.id} ${t.seconds.toFixed(1)}s`).join(' | '));
+  console.log(timelines.map(({e, t}) => `${e.id} ${t.seconds.toFixed(1)}s`).join(' | '));
 }

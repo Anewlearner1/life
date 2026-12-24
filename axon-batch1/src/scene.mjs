@@ -173,7 +173,7 @@ export async function init(canvas) {
             const [a, b, t] = spineBlend(temp, restY);
             other.copy(temp).applyMatrix4(solved.T[b]);
             temp.applyMatrix4(solved.T[a]).lerp(other, t);
-            if (item.skin && episode.posture !== 'quad' && temp.y < .004) temp.y = .004;
+            if (item.skin && !['quad', 'plank'].includes(episode.posture) && temp.y < .004) temp.y = .004;
           }
           out.setXYZ(i, temp.x, temp.y, temp.z);
         }
@@ -190,15 +190,37 @@ export async function init(canvas) {
   }
 
   function setMat(posture) {
-    const [x, z, w, d] = {supine: [0, .22, 1.04, 1.9], prone: [0, -.2, 1.04, 1.95], side: [-.1, .13, .95, 1.9], quad: [0, -.1, .72, 1.45]}[posture];
+    const [x, z, w, d] = {supine: [0, .22, 1.04, 1.9], prone: [0, -.2, 1.04, 1.95], side: [-.1, .13, .95, 1.9], quad: [0, -.1, .72, 1.45], plank: [0, -.1, .8, 2.1]}[posture];
     mat.position.set(x, -.007, z);
     mat.scale.set(w, 1, d);
     edges.position.copy(mat.position);
     edges.scale.copy(mat.scale);
   }
 
+  // Elastic band: two strands from a low anchor behind the head to the hands.
+  const bandMaterial = new T.MeshPhongMaterial({color: 0x67eed4, emissive: 0x1c8f7c, emissiveIntensity: .5});
+  const strands = [0, 1].map(() => new T.Mesh(new T.CylinderGeometry(1, 1, 1, 12), bandMaterial));
+  const post = new T.Mesh(new T.BoxGeometry(.16, .16, .05), new T.MeshPhongMaterial({color: 0x2a4f7d}));
+  scene.add(...strands, post);
+  const POST = vec(0, .13, -1.12);
+  function setBand(solved, episode) {
+    post.visible = !!episode.band;
+    post.position.copy(POST);
+    strands.forEach((mesh, i) => {
+      mesh.visible = !!episode.band;
+      if (!episode.band) return;
+      const side = i ? 'r' : 'l';
+      const grip = vec((i ? -1 : 1) * .27, .775, .035).applyMatrix4(solved.T['hand' + side]);
+      const span = grip.clone().sub(POST), length = span.length();
+      mesh.position.copy(POST).addScaledVector(span, .5);
+      mesh.quaternion.setFromUnitVectors(vec(0, 1, 0), span.normalize());
+      const r = .0095 / Math.sqrt(length); // stretches thinner as it lengthens
+      mesh.scale.set(r, length, r);
+    });
+  }
+
   function setGap(solved, episode, shot) {
-    const show = episode.posture === 'supine' && ['EP06', 'EP08'].includes(episode.id)
+    const show = episode.posture === 'supine' && (episode.gap || ['EP06', 'EP08'].includes(episode.id))
       && shot.cam.startsWith('side');
     gap.visible = show;
     if (!show) return;
@@ -231,14 +253,25 @@ export async function init(canvas) {
     const all = [at('head', 0, 1.71, 0), at('head', 0, 1.6, .12), at('head', 0, 1.6, -.12), ...trunk,
       j.kneel, j.kneer, j.anklel, j.ankler, j.wristl, j.wristr, j.elbowl, j.elbowr,
       at('footl', .08, 0, .14), at('footr', -.08, 0, .14)];
-    const p = episode.posture;
+    const p = episode.posture === 'plank' ? 'quad' : episode.posture;
+    const back = episode.muscle === 'multifidus';
     let dir, focus = all, up = vec(0, 1, 0), margin = 1.1;
     const overhead = p === 'quad' ? vec(0, 0, 1) : vec(0, 0, p === 'prone' ? 1 : -1);
     if (name === 'full') dir = {supine: vec(-.62, .55, .56), prone: vec(-.62, .55, -.56), side: vec(-.82, .45, .36), quad: vec(-.72, .3, .62)}[p];
-    else if (name === 'side') { dir = vec(-1, .07, 0); focus = [all[0], all[1], all[2], ...trunk, j.kneel, j.kneer]; margin = 1.03; }
+    else if (name === 'side') { dir = vec(-1, .07, 0); focus = [all[0], all[1], all[2], ...trunk, j.kneel, j.kneer]; margin = 1.03;
+      // Whole-body lines and moving limbs must stay in frame.
+      if (episode.support === 'foot') focus.push(j.anklel, j.ankler);
+      if (episode.planted || episode.support) focus.push(j.wristl, j.wristr, j.anklel, j.ankler);
+      if (episode.arms === 'bug') focus.push(...(episode.band ? [POST] : []), j.wristl, j.wristr, j.anklel, j.ankler); }
     else if (name === 'top') {
       if (p === 'side') { dir = vec(0, 1, .001); up = vec(0, 0, -1); focus = [all[0], ...trunk, j.kneel, j.kneer, j.wristl]; margin = 1.06; }
       else { dir = vec(0, 1, .001); up = overhead; focus = [all[0], ...trunk, at('pelvis', 0, .72, .05), j.wristl, j.wristr, j.elbowl, j.elbowr]; margin = 1.04; }
+    } else if (name === 'under') { // from below the mat, to see the front of the trunk
+      dir = vec(-.62, -.72, .3); focus = [...trunk, all[0]]; margin = 1.1;
+    } else if (name === 'back') {
+      dir = vec(-.42, .86, -.3); focus = trunk; margin = 1.12;
+    } else if (name === 'head') { // from the head end: shows whether the shoulders stay level
+      dir = vec(-.62, .42, .8); focus = [...trunk, all[0], j.wristl, j.wristr, j.kneel, j.kneer]; margin = 1.08;
     } else if (name === 'front') {
       // Above and slightly from the feet: side-to-side knee motion reads across the screen.
       dir = vec(0, 1, .36); up = vec(0, 0, -1);
@@ -254,7 +287,7 @@ export async function init(canvas) {
     } else { // orbit
       const a = T.MathUtils.lerp(-.55, .75, ease(progress));
       const toFeet = p === 'prone' ? -1 : 1;
-      dir = vec(-Math.cos(a), p === 'quad' ? .25 : .72, Math.sin(a) * toFeet);
+      dir = vec(-Math.cos(a), back ? .95 : p === 'quad' ? .25 : .72, Math.sin(a) * toFeet);
       focus = trunk; margin = 1.22;
     }
     dir.x *= mirror;
@@ -359,13 +392,21 @@ export async function init(canvas) {
     const bad = shot.s === 'error' || shot.s === 'hook';
     const local = (frame - shot.start) / FPS;
     shared.err.value = bad ? clamp(local / 1.2, 0, 1) * (.8 + .2 * Math.sin(t * 5)) : 0;
-    shared.spot.value = ERROR_SPOT[episode.id];
+    shared.spot.value = episode.spot ?? ERROR_SPOT[episode.id];
     limbShared.err.value = shared.spot.value < .6 ? shared.err.value : 0;
     const pulse = shot.s === 'target' ? .35 : shot.s === 'move' || shot.s === 'replay' ? .12 : 0;
     gold.emissiveIntensity = goldSheet.emissiveIntensity = .42 + pulse + .12 * Math.sin(t * 3);
     applyPose(solved, episode);
     setGap(solved, episode, shot);
     frameCamera(plan, solved, episode, shot, frame);
+    const now3 = vec(0, 0, 1).applyQuaternion(camera.quaternion);
+    const below = now3.y < -.05;
+    mat.visible = edges.visible = !below;
+    // Little light reaches the underside; keep the target gold so it never reads as error red.
+    for (const m of [gold, goldSheet]) m.emissive.set(below ? 0xe08a20 : 0xff5511);
+    for (const item of items) if (item.ghost && below) item.ghost.visible = false;
+      else if (item.ghost) item.ghost.visible = item.mesh.visible;
+    setBand(solved, episode);
     renderer.render(scene, camera);
 
     const bg = ctx.createRadialGradient(520, 860, 40, 540, 900, 1050);
@@ -404,8 +445,8 @@ export async function init(canvas) {
       text('左側視角', 185, 526, 28, SOFT);
     }
     if (shot.s === 'dose') {
-      pill(250, 500, 520, 70, '#0d2a3c');
-      text(episode.dose, 510, 536, 40, MINT, {max: 480});
+      pill(310, 500, 400, 70, '#0d2a3c');
+      text(episode.dose, 510, 536, 40, MINT, {max: 360});
     }
 
     const colour = bad ? RED : MINT;

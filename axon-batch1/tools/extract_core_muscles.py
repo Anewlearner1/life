@@ -1,4 +1,4 @@
-"""Export the trunk muscles used by Batch 1 from the pinned Z-Anatomy muscle FBX.
+"""Export the trunk muscles used by the core series from the pinned Z-Anatomy muscle FBX.
 
 Usage: python -I extract_core_muscles.py MuscularSystem.fbx assets/core-muscles.glb   (needs the `bpy` package)
 """
@@ -16,6 +16,8 @@ with source.open('rb') as handle:
 names = {'Diaphragm': ('diaphragm', 7000)}
 for side in 'lr':
     names |= {
+        f'Multifidus lumborum muscle.{side}': (f'multifidus_lum_{side}', 2820),
+        f'Multifidus thoracis muscle.{side}': (f'multifidus_tho_{side}', 2500),
         f'Transversus abdominis muscle.{side}': (f'tva_{side}', 3500),
         f'Rectus abdominis muscle.{side}': (f'rectus_{side}', 3500),
         f'External abdominal oblique muscle.{side}': (f'obliques_ext_{side}', 3500),
