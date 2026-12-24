@@ -1,7 +1,7 @@
 // Lets the page work on a court with no signal once it has been used online.
 // Raise V whenever a file in models/, vendor/ or demo/ changes.
-const V = 'next-ball-2';
-const SHELL = ['./', 'style.css', 'app.js', 'coach.js', 'core.js', 'engine.js', 'live.js', 'pose-worker.js', 'style.js', 'style-data.js', 'match.js'];
+const V = 'next-ball-3';
+const SHELL = ['./', 'style.css', 'app.js', 'coach.js', 'core.js', 'engine.js', 'live.js', 'pose-worker.js', 'style.js', 'strokes.js', 'style-data.js', 'match.js'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('next-ball-') && n !== V).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {

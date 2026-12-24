@@ -1,4 +1,5 @@
 // Reads frames out of a local video and runs pose + ball detection on them. Everything stays on the device.
+import { sides, mirror, strokeKeys, strokeFeatures } from './strokes.js';
 import { NOSE, LAN, RAN, LHI, hipOf, heightOf, smooth, findTosses, findKeys, completeKeys, fitToss, measure } from './core.js';
 
 // MediaPipe Tasks Vision 0.10.14 (Apache 2.0), kept beside the page so nothing outside is needed
@@ -146,6 +147,38 @@ export async function scan(src, person, tPerson, from, to, slow, tick) {
 }
 const personNear = (samples, t) => samples.filter(s => s.p).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
 
+async function sharpen(src, poses, mid, a, slow, body) {
+  const med = l => l.sort((x, y) => x - y)[l.length >> 1];
+  for (let f = Math.max(0, mid - 4); f <= Math.min(poses.length - 1, mid + 3); f++) {
+    if (!poses[f]) continue;
+    await src.seek(a + (f + .5) / FPS * slow); const b = boxOf(poses[f]), x = hipOf(poses[f])[0], y = b[3] - .62 * body, l = [];
+    for (const [z, dy] of [[1.65, -.05], [1.8, .05], [1.8, -.12], [1.95, 0], [2.1, -.05]]) { const s = z * body, p = poseIn(src, x - s / 2, y - s / 2 + dy * body, s); if (p) l.push(p); await wait(0); }
+    if (l.length > 2) poses[f] = poses[f].map((_, i) => [0, 1, 2].map(d => med(l.map(p => p[i][d]))));
+  }
+}
+
+// One forehand or backhand, from a second before the swing to .7 s after. win.t = roughly when (clip seconds), or win.contact = exactly.
+export async function analyseStroke(src, scanned, win, opt, tick) {
+  const { slow, hand, heightM } = opt, m = win.contact ?? win.t, a = Math.max(0, m - 1.1 * slow), b = Math.min(src.dur, m + .8 * slow), n = Math.floor((b - a) / slow * FPS), hit = hand === 'L' ? 9 : 10;
+  const seed = personNear(scanned.samples, a / slow); if (!seed || n < 18) return null;
+  const fo = new Follower(seed.p), near = scanned.samples.filter(s => s.p && s.t * slow >= a && s.t * slow <= b).map(s => s.p), P = near.length ? near : [seed.p];
+  const med = l => l.sort((x, y) => x - y)[l.length >> 1], body = Math.max(heightOf(seed.p), med(P.map(heightOf))), feet = med(P.map(p => Math.max(p[LAN][1], p[RAN][1]))), xs = P.map(p => hipOf(p)[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const rw = Math.max(1.6 * body, Math.min(3.2 * body, Math.max(...xs) - Math.min(...xs) + 1.5 * body)), rh = rw * OUT_H / OUT_W, region = [cx - rw / 2, feet + .22 * body - rh, rw, rh], frames = [], [oc, ox] = cv(OUT_W, OUT_H); let poses = [];
+  for (let f = 0; f < n; f++) { await src.seek(a + (f + .5) / FPS * slow); poses.push(fo.step(src)); src.draw(ox, region, OUT_W, OUT_H); frames.push(await new Promise(r => oc.toBlob(r, 'image/jpeg', .82))); await tick(f + 1, n + 28); }
+  const at = win.contact != null ? Math.max(3, Math.min(n - 3, Math.round((win.contact - a) / slow * FPS - .5))) : null, settle = () => { const fl = sides(poses); poses = smooth(poses.map((p, f) => fl[f] ? mirror(p) : p)); return strokeKeys(poses, FPS, hit, at); };
+  let keys = settle(); if (!keys) return null; if (!keys.solid && !keys.serve) opt.lost = true; if (!keys.solid || at == null && (keys.serve || keys.travel < .4)) return null;
+  await sharpen(src, poses, keys.contact, a, slow, body); keys = settle(); if (!keys || !keys.solid || at == null && (keys.serve || keys.travel < .45)) return null;
+  const S = { frames, poses, region, fps: FPS, t0: a, slow, heightM, keys, m: {}, q3: [], at: a / slow + keys.contact / FPS, weight: keys.peak * keys.travel };
+  return await readStroke(S, i => tick(n + i, n + 28)) ? S : null;
+}
+// 3D points for the frames before contact, then the six traits. Run again after the contact frame was moved.
+export async function readStroke(S, step = async () => { }) {
+  const c = S.keys.contact; for (let f = Math.max(0, c - 20), i = 0; f <= Math.min(S.frames.length - 1, c + 4); f++, i++) if (S.q3[f] === undefined) { S.q3[f] = (await joints3(S, [f], 1))[0] || null; await step(i); }
+  const r = strokeFeatures(S.poses, S.q3, S.keys, S.fps); if (!r) return null;
+  S.kind = r.kind; S.two = r.two; S.f = r.f; S.keys = { ...S.keys, trophy: r.turnAt, finish: r.finish, start: Math.max(0, c - 20) }; return S;
+}
+export function moveContact(S, f) { const k = strokeKeys(S.poses, S.fps, S.keys.hit, f); if (k) S.keys = { ...S.keys, ...k }; return !!k; }
+
 // Step 2: one serve at 30 pictures a second (of real time). Returns everything the replay needs, or null.
 export async function analyseServe(src, scanned, win, opt, tick) {
   const { slow, hand, heightM } = opt, a = Math.max(0, win.from), b = Math.min(src.dur, win.to), n = Math.floor((b - a) / slow * FPS);
@@ -167,12 +200,7 @@ export async function analyseServe(src, scanned, win, opt, tick) {
   }
   // Fast arms blur, so look again at the frames around the swing with several crops and take the middle answer.
   const rough = win.contact == null && findKeys(smooth(poses), FPS, hand), mid = win.contact != null ? Math.round((win.contact - a) / slow * FPS - .5) : rough?.contact;
-  if (mid != null) for (let f = Math.max(0, mid - 4); f <= Math.min(n - 1, mid + 3); f++) {
-    if (!poses[f]) continue;
-    await src.seek(a + (f + .5) / FPS * slow); const b = boxOf(poses[f]), x = hipOf(poses[f])[0], y = b[3] - .62 * body, l = [];
-    for (const [z, dy] of [[1.65, -.05], [1.8, .05], [1.8, -.12], [1.95, 0], [2.1, -.05]]) { const s = z * body, p = poseIn(src, x - s / 2, y - s / 2 + dy * body, s); if (p) l.push(p); await wait(0); }
-    if (l.length > 2) poses[f] = poses[f].map((_, i) => [0, 1, 2].map(d => med(l.map(p => p[i][d]))));
-  }
+  if (mid != null) await sharpen(src, poses, mid, a, slow, body);
   poses = smooth(poses);
   const cands = ball.finish().map(l => l.map(c => ({ x: region[0] + c.x / k, y: region[1] + c.y / k, w: c.w })));
   const keys = win.contact != null ? completeKeys(poses, FPS, Math.max(3, Math.min(n - 1, Math.round((win.contact - a) / slow * FPS - .5))), hand === 'L' ? 9 : hand === 'R' ? 10 : 0) : findKeys(poses, FPS, hand);
@@ -184,6 +212,7 @@ export async function analyseServe(src, scanned, win, opt, tick) {
 }
 // Recompute ball flight + numbers after key frames, height or a hand-placed ball change.
 export function refit(S) {
+  if (S.kind) return S;
   const { poses, keys, fps, heightM } = S;
   S.toss = S.cands ? fitToss(S.cands, poses, keys, fps, heightM) : S.toss;
   let b = S.toss; const cb = S.tap || b?.contactBall, ap = S.apex ?? b?.apex;
@@ -195,15 +224,15 @@ export function refit(S) {
 }
 
 // 3D joints (metres) at a few replay frames, used to compare serves filmed from different angles.
-export async function joints3(S, list) {
+export async function joints3(S, list, enough = 9) {
   const lm = await loadModel(), out = [], [c, x] = cv(384, 384), [, rx, ry, rw] = [0, ...S.region];
   for (const f of list) {
-    const p = S.poses[f], b = S.frames[f]; if (!p || !b) continue; const im = await createImageBitmap(b), k = im.width / rw, q = boxOf(p), cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2, body = S.keys.body;
+    let got = 0; const p = S.poses[f], b = S.frames[f]; if (!p || !b) continue; const im = await createImageBitmap(b), k = im.width / rw, q = boxOf(p), cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2, body = S.keys.body;
     for (const [z, dy] of [[1.6, -.05], [1.85, -.1], [2.1, 0]]) {
       const s = z * body; x.fillStyle = '#777'; x.fillRect(0, 0, 384, 384); x.drawImage(im, (cx - s / 2 - rx) * k, (cy - s / 2 + dy * body - ry) * k, s * k, s * k, 0, 0, 384, 384);
       const r = lm.detect(c), L = r.landmarks[0], G = r.worldLandmarks[0]; if (!L) continue;
-      const P = COCO.map(i => [cx - s / 2 + L[i].x * s, cy - s / 2 + dy * body + L[i].y * s]), off = i => Math.hypot(P[i][0] - p[i][0], P[i][1] - p[i][1]), J = [5, 6, 11, 12, 13, 14, 15, 16];
-      const Q = COCO.map(i => [G[i].x, G[i].y, G[i].z]), d = J.reduce((a, i) => a + off(i), 0) / J.length; if (d < .16 * body) out.push(Q);
+      const P = COCO.map(i => [cx - s / 2 + L[i].x * s, cy - s / 2 + dy * body + L[i].y * s]), J = [5, 6, 11, 12, 13, 14, 15, 16], gap = R => J.reduce((a, i) => a + Math.hypot(R[i][0] - p[i][0], R[i][1] - p[i][1]), 0) / J.length;
+      const Q = COCO.map(i => [G[i].x, G[i].y, G[i].z]), d = gap(P), e = S.q3 ? gap(mirror(P)) : 9e9; if (Math.min(d, e) < .16 * body) { out.push(e < d ? mirror(Q) : Q); if (++got >= enough) break; }
     }
     im.close(); await wait(0);
   }

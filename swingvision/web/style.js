@@ -55,14 +55,27 @@ export const TRAITS = [
   { k: 'hold', low: 'Bring the toss hand down a little earlier to start the swing.', high: 'Keep the toss hand up longer before you swing.', drill: 'Point at the ball until your legs start to push. Do 10 shadow serves, then 10 real ones.',
     name: 'Toss arm drops before hit', unit: ' s', d: 2, tol: .15 },
   { k: 'toss', low: 'Toss a little higher.', high: 'Toss lower. This style peaks about two racket heads above contact.', drill: 'By a fence, reach up with your racket and mark a spot two racket heads above it. Toss 20 times to that mark without hitting.',
-    name: 'Toss above contact', unit: ' cm', tol: .14 },
+    name: 'Toss above contact', unit: ' cm', len: true, tol: .14 },
   { k: 'knee', low: 'Bend a little less, so you can still push up on time.', high: 'Bend deeper before you push up.', drill: 'Hold the deep position for 2 seconds without a ball, then jump. 3 sets of 8. Skip this if your knees hurt.',
     name: 'Knee bend', unit: '°', tol: 25 },
   { k: 'tilt', low: 'Drop your hitting shoulder and lift the toss shoulder more.', high: 'Level your shoulders slightly.', drill: 'Stand sideways, toss hand up, and slide your front hip towards the net until the hitting shoulder drops. 3 sets of 8.',
     name: 'Shoulder tilt', unit: '°', tol: 20 },
 ];
-export function compare(f, ref) {
-  const rows = TRAITS.map(t => ({ ...t, v: f[t.k] ?? null, want: ref[t.k], p: f[t.k] == null || ref[t.k] == null ? null : 100 * 2 ** -(((f[t.k] - ref[t.k]) / t.tol) ** 2) }));
+const cm = { unit: ' cm', len: true };
+// Forehand and backhand traits; lengths are fractions of standing height. Same scoring rule, own working values.
+export const FH_TRAITS = [
+  { k: 'turn', name: 'Shoulder turn into the hit', unit: '°', tol: 40, low: 'Turn your shoulders further before you swing.', high: 'Take a slightly shorter turn, so you’re not late.', drill: 'As the ball leaves the other racket, turn until your front shoulder points at the net. 20 shadow swings, then 20 balls.', drill2: 'Finish your turn before the ball bounces, then swing. Say “bounce, hit” out loud for 20 easy balls.' },
+  { k: 'knee', name: 'Knee bend', unit: '°', tol: 25, flip: true, low: 'Bend a little less, so you can still push up.', high: 'Bend your knees more before you swing.', drill: 'Touch the ground with your free hand between shots, then hit from that height. 3 sets of 10. Skip this if your knees hurt.', drill2: 'Bend only until you can still hop straight away. Do 10 small hops from there, then 20 balls.' },
+  { k: 'stance', name: 'Feet apart', tol: .2, ...cm, low: 'Set your feet wider.', high: 'Keep your feet a little closer, so your hips can turn.', drill: 'Split step, then land with your feet wider than your shoulders before every swing. 20 balls fed by hand.', drill2: 'Take small steps so you arrive with your feet about shoulder width apart. 20 balls fed by hand.' },
+  { k: 'off', name: 'Free arm stretched', unit: '°', tol: 30, low: 'Stretch your free arm across your body as you turn.', high: 'Relax your free arm a little.', drill: 'Point your free hand at the side fence until the racket starts forward. 20 shadow swings, then 20 balls.', drill2: 'Shake the arm loose before each ball and let the elbow bend slightly as you turn. 20 easy balls.' },
+  { k: 'lift', name: 'Hand travels up', tol: .3, ...cm, low: 'Drop your hand lower, then swing up more.', high: 'Swing through the ball more and up a bit less.', drill: 'Start with the racket head below the ball and finish above your shoulder. 20 balls dropped by hand, slowly.', drill2: 'Aim 20 easy balls about one racket length over the net, pushing the racket towards the target before it goes up.' },
+  { k: 'fin', name: 'Finish above shoulder', tol: .15, ...cm, low: 'Finish higher, with your hand above your shoulder.', high: 'Finish a little lower and further around.', drill: 'Freeze every finish for 2 seconds and check where your hand is. 20 balls dropped by hand.', drill2: 'Freeze every finish for 2 seconds with your hand level with your shoulder. 20 balls dropped by hand.' },
+];
+const own = { off: { name: 'Top-hand arm stretched', low: 'Reach further back with the arm of your top hand.', high: 'Relax the arm of your top hand a little.', drill: 'Hit 20 easy balls with only your top hand on the racket, then 20 with both.' }, lift: { tol: .18 },
+  stance: { low: 'Step in and set your feet wider.', drill: 'Step towards the ball with your front foot and hold the landing for a second after the hit. 20 balls fed by hand.' }, turn: { tol: 30, high: 'Turn a little less, so you’re not late.' }, fin: { low: 'Finish higher, with both hands near your shoulder.', high: 'Finish a little lower.' } };
+export const BH_TRAITS = FH_TRAITS.map(t => ({ ...t, ...own[t.k] }));
+export function compare(f, ref, traits = TRAITS) {
+  const rows = traits.map(t => ({ ...t, v: f[t.k] ?? null, want: ref[t.k], p: f[t.k] == null || ref[t.k] == null ? null : 100 * 2 ** -(((f[t.k] - ref[t.k]) / t.tol) ** 2) }));
   const seen = rows.filter(r => r.p != null); return { rows, seen: seen.length, score: seen.length ? Math.round(seen.reduce((s, r) => s + r.p, 0) / seen.length) : null };
 }
 export async function readStyle(S, joints) {

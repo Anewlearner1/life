@@ -151,3 +151,6 @@ progress::-webkit-progress-bar{background:var(--fill)}progress::-webkit-progress
 .mr i{position:relative;height:10px;border-radius:5px;background:var(--deep)}.mr i:before{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:#8fbcf5}.mr u{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff}.mr.off u{background:var(--ball)}
 #mrows+.btns{margin-top:18px}#msavemsg{margin:0}
 @media(max-width:760px){.mgrid{grid-template-columns:minmax(0,1fr)}.mr{grid-template-columns:minmax(0,1.4fr) 4.2em 4.2em minmax(40px,.6fr);gap:8px}}
+.kinds{margin:0 0 16px;display:inline-flex}.kinds button{min-height:50px;padding-inline:20px;font-size:18px}
+body:not([data-kind=serve]) .so,body.nostroke .mo{display:none!important}
+body.nostroke :is(.key,#chips){display:none}

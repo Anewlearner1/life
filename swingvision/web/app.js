@@ -1,5 +1,6 @@
 import { SPEC, BONES, angle, grade, hipOf, heightOf, completeKeys, serveSpeed, bounceTime } from './core.js';
 import * as E from './engine.js';
+import { findSwings } from './strokes.js';
 import { SITE, setup, example } from './coach.js';
 import { setupMatch, hero } from './match.js';
 
@@ -9,6 +10,10 @@ const st = { demo: [], mine: [], list: [], cur: 0, other: 0, f: 0, play: false, 
 const A = () => st.list[st.cur], B = () => st.list[st.other === st.cur ? (st.cur ? 0 : 1) : st.other];
 const height = () => Math.max(100, Math.min(220, +$('height').value || 175)) / 100;
 const fmt = (r, v = r.v) => v == null ? '—' : r.d ? v.toFixed(r.d) : Math.round(v);
+
+const relabel = () => { const n = {}; for (const s of st.mine) { const k = s.kind || 'serve'; n[k] = (n[k] || 0) + 1; s.label = k[0].toUpperCase() + k.slice(1) + ' ' + n[k]; } };
+// a forehand or backhand has no serve numbers
+const gradeOf = s => s.kind ? { rows: [], good: 0, seen: 0 } : grade(s.m, s.heightM);
 
 /* ---------- frames ---------- */
 const cache = new Map();
@@ -68,7 +73,7 @@ function overlay(x, S, f, W, H, u, small) {
   const arm = (w, on) => [w - 4, w - 2, w].map(i => pt(P[i])), hot = '#dcf04a';
   for (const [a, b] of BONES) line([pt(P[a]), pt(P[b])], '#0d244780', small ? 5 : 7);
   for (const [a, b] of BONES) line([pt(P[a]), pt(P[b])], '#fff', small ? 2.5 : 3.5);
-  const late = f > K.contact - (K.contact - K.trophy) * .6;
+  const late = S.kind || f > K.contact - (K.contact - K.trophy) * .6;
   const hl = { knee: [[11, 13, 15], [12, 14, 16]], elbow: [[hit - 4, hit - 2, hit]], tossarm: [[toss - 4, toss - 2, toss]] }[st.sel] || (late ? [[hit - 4, hit - 2, hit]] : f < K.trophy - 8 ? [[toss - 4, toss - 2, toss]] : [[11, 13, 15], [12, 14, 16]]);
   for (const h of hl) line(h.map(i => pt(P[i])), hot, small ? 3 : 4.5);
   for (let i = 5; i < 17; i++) dot(pt(P[i]), small ? 2.5 : 4, '#fff');
@@ -78,11 +83,12 @@ function overlay(x, S, f, W, H, u, small) {
   side(mk, 'Knee ' + kn + '°', st.sel === 'knee');
   // the arm reading is only trusted close to the event it is measured at
   const v = k0 => S.g?.rows.find(r => r.k === k0);
+  if (S.kind) return;
   if (f < K.trophy - 8) { if (!st.sel || st.sel === 'tossarm') side(pt(P[toss - 2]), 'Toss arm ' + Math.round(angle(P[toss - 4], P[toss - 2], P[toss])) + '°', st.sel === 'tossarm'); }
   else if (late && (!st.sel || st.sel === 'elbow')) side(pt(P[hit - 2]), 'Elbow ' + (near(K.contact, 1, 1) && v('elbow')?.v ? fmt(v('elbow')) : Math.round(angle(P[hit - 4], P[hit - 2], P[hit]))) + '°', st.sel === 'elbow');
 }
 function render() {
-  const S = A(); if (!S) return;
+  const S = A(); if (!S) return; const n = S.kind ? ['Start', 'Turn'] : ['Toss', 'Trophy']; n.forEach((t, i) => { const b = $('phases').children[i]; if (b && b.textContent !== t) b.textContent = t; });
   st.f = clampF(S, st.f); paint($('cA'), S, st.f);
   if (st.cmp && st.list.length > 1) { const T = B(); paint($('cB'), T, clampF(T, st.f - S.keys.contact + T.keys.contact)); $('nB').textContent = T.label; }
   $('nA').textContent = S.label; const dt = (st.f - S.keys.contact) / S.fps;
@@ -90,21 +96,22 @@ function render() {
   let on = -1; PH.forEach(([, at], i) => { if (st.f >= at(S)) on = i; });
   [...$('phases').children].forEach((b, i) => b.setAttribute('aria-pressed', i === on));
 }
-const PH = [['Toss', S => S.keys.start], ['Trophy', S => S.keys.trophy], ['Contact', S => S.keys.contact], ['Finish', S => clampF(S, S.keys.contact + 10)]];
+const PH = [['Start', S => S.keys.start], ['Trophy', S => S.keys.trophy], ['Contact', S => S.keys.contact], ['Finish', S => S.keys.finish ?? clampF(S, S.keys.contact + 10)]];
 
 /* ---------- report ---------- */
 function worst(g) { return g.rows.filter(r => r.ok === false).sort((a, b) => b.off - a.off)[0]; }
 function report() {
-  const S = A(), g = S.g = grade(S.m, S.heightM), w = worst(g); for (const s of st.list) s.g ||= grade(s.m, s.heightM);
-  const same = w && st.list.length > 1 ? st.list.filter(s => s.g.rows.find(r => r.k === w.k).ok === false).length : 0;
+  const S = A(), g = S.g = gradeOf(S); for (const s of st.list) s.g ||= gradeOf(s); $('undo').disabled = !S.hist?.length; if (S.kind) return;
+  const w = worst(g), serves = st.list.filter(s => !s.kind);
+  const same = w && serves.length > 1 ? serves.filter(s => s.g.rows.find(r => r.k === w.k).ok === false).length : 0;
   const missing = g.rows.some(r => r.v == null);
-  $('focus').innerHTML = w ? `<b class="t">Furthest from the usual range: ${w.name.toLowerCase()}</b><span class="big">${fmt(w)}<small>${w.unit}</small></span><p>${w.k === 'toss' ? 'This is how far the ball rises above your contact point. The reference range is 10–70 cm. ' : ''}${w.tip}${same > 1 ? (same === st.list.length ? (same === 2 ? ' Both serves show it.' : ` All ${same} serves show it.`) : ` ${same} of ${st.list.length} serves show it.`) : ''}</p><p><b>Drill:</b> ${w.drill}</p>`
+  $('focus').innerHTML = w ? `<b class="t">Furthest from the usual range: ${w.name.toLowerCase()}</b><span class="big">${fmt(w)}<small>${w.unit}</small></span><p>${w.k === 'toss' ? 'This is how far the ball rises above your contact point. The reference range is 10–70 cm. ' : ''}${w.tip}${same > 1 ? (same === serves.length ? (same === 2 ? ' Both serves show it.' : ` All ${same} serves show it.`) : ` ${same} of ${serves.length} serves show it.`) : ''}</p><p><b>Drill:</b> ${w.drill}</p>`
     : missing ? '<b class="t">The ball was not found</b><p>So contact height and toss height are missing. Stop on the contact frame and press “Mark the ball” to add them.</p>'
       : '<b class="t">All eight are in range</b><p>Your motion is steady enough to add speed.</p><p><b>Drill:</b> keep the toss and rhythm the same and hit ten serves, building from 60% effort to full. Film it again and see which number slips first.</p>';
-  let u = ''; if (st.list.length > 2) { const sp = SPEC.map(s => { const v = st.list.map(q => q.m[s.k]).filter(n => n != null); return { s, d: v.length > 2 ? (Math.max(...v) - Math.min(...v)) / (g.rows.find(r => r.k === s.k).hi - g.rows.find(r => r.k === s.k).lo) : 0 }; }).sort((a, b) => b.d - a.d)[0]; if (sp.d > .3) u = ` Least consistent across ${st.list.length} serves: ${sp.s.name.toLowerCase()}.`; }
-  $('sum').textContent = `${g.good} of ${g.seen} are in the reference range (light blue).${st.list.length > 1 ? ' Hollow dots are your other serves.' : ''}${u}`;
+  let u = ''; if (serves.length > 2) { const sp = SPEC.map(s => { const v = serves.map(q => q.m[s.k]).filter(n => n != null); return { s, d: v.length > 2 ? (Math.max(...v) - Math.min(...v)) / (g.rows.find(r => r.k === s.k).hi - g.rows.find(r => r.k === s.k).lo) : 0 }; }).sort((a, b) => b.d - a.d)[0]; if (sp.d > .3) u = ` Least consistent across ${serves.length} serves: ${sp.s.name.toLowerCase()}.`; }
+  $('sum').textContent = `${g.good} of ${g.seen} are in the reference range (light blue).${serves.length > 1 ? ' Hollow dots are your other serves.' : ''}${u}`;
   $('rows').innerHTML = g.rows.map(r => {
-    const X = v => Math.max(0, Math.min(100, (v - r.min) / (r.max - r.min) * 100)), oth = st.list.filter(s => s !== S).map(s => s.g.rows.find(q => q.k === r.k).v).filter(v => v != null).slice(0, 12);
+    const X = v => Math.max(0, Math.min(100, (v - r.min) / (r.max - r.min) * 100)), oth = serves.filter(s => s !== S).map(s => s.g.rows.find(q => q.k === r.k).v).filter(v => v != null).slice(0, 12);
     return `<button data-k="${r.k}" class="${r.ok === false ? 'off' : ''}" aria-pressed="${st.sel === r.k}"><span>${r.name}</span><span class="rng"><i style="left:${X(r.lo)}%;right:${100 - X(r.hi)}%"></i>${oth.map(v => `<u class="o" style="left:${X(v)}%"></u>`).join('')}${r.v == null ? '' : `<u style="left:${X(r.v)}%"></u>`}</span><em>${fmt(r)}${r.v == null ? '' : `<small>${r.unit}</small>`}</em></button>`;
   }).join('');
   $('textout').textContent = summary(S);
@@ -112,7 +119,7 @@ function report() {
 }
 const summary = S => `${S.label}: ${S.g.good} of ${S.g.seen} in range\n` + S.g.rows.filter(r => r.v != null).map(r => `${r.name}: ${fmt(r)}${r.unit}${r.ok ? '' : ' (work on this)'}`).join('\n') + (S.kmh ? `\nEstimated speed: about ${S.kmh} km/h` : '');
 function chips() {
-  const L = st.list; $('chips').innerHTML = L.map((s, i) => `<button data-i="${i}" aria-pressed="${i === st.cur}">${esc(s.label)}</button>`).join('') + (st.list === st.demo ? (st.mine.length ? '<button data-go="mine">My serves</button>' : '<span>Example: two real practice serves</span>') : '<button data-go="demo">See the example</button><button data-go="drop">Remove this serve</button>');
+  const L = st.list; $('chips').innerHTML = L.map((s, i) => `<button data-i="${i}" aria-pressed="${i === st.cur}">${esc(s.label)}</button>`).join('') + (st.list === st.demo ? (st.mine.length ? '<button data-go="mine">My serves</button>' : '<span>Example: two real practice serves</span>') : '<button data-go="demo">See the example</button><button data-go="drop">Remove this one</button>');
   $('tC').disabled = L.length < 2; $('fB').hidden = !(st.cmp && L.length > 1); document.querySelector('.play').classList.toggle('cmp', !$('fB').hidden);
 }
 function speedSec() {
@@ -125,9 +132,9 @@ function show(i, f) {
   if (i !== st.cur) { st.other = st.cur; st.cur = i; } const S = A();
   $('scrub').max = S.frames.length - 1; const n = S.frames.length - 1, q = v => (v / n * 100).toFixed(1) + '%', { start: a, trophy: b, contact: c } = S.keys, t = v => `#fff calc(${q(v)} - 1.5px) calc(${q(v)} + 1.5px)`;
   $('scrub').style.setProperty('--track', `linear-gradient(90deg,#ffffff40 ${q(a)},${t(a)},#8fbcf5 ${q(a)} ${q(b)},${t(b)},#8fbcf5 ${q(b)} ${q(c)},${t(c)},#ffffff40 ${q(c)})`);
-  st.f = f ?? S.keys.contact; report(); chips(); speedSec(); render(); prefetch(S); match.show(S);
+  st.f = f ?? S.keys.contact; setKind(S.kind || 'serve', true); report(); chips(); speedSec(); render(); prefetch(S); match.show(S);
 }
-function use(list, i = 0) { st.list = list; st.cur = i; st.other = list.length > 1 ? (i ? i - 1 : 1) : i; if (list.length < 2) { st.cmp = false; $('tC').setAttribute('aria-pressed', false); } st.sel = null; for (const s of list) s.g = grade(s.m, s.heightM); $('height').value = Math.round(list[i].heightM * 100); show(i); }
+function use(list, i = 0) { st.list = list; st.cur = i; st.other = list.length > 1 ? (i ? i - 1 : 1) : i; if (list.length < 2) { st.cmp = false; $('tC').setAttribute('aria-pressed', false); } st.sel = null; for (const s of list) s.g = gradeOf(s); $('height').value = Math.round(list[i].heightM * 100); show(i); }
 const prefetch = S => { if (S.packUrl) unpack(S).catch(() => { }); };
 
 /* ---------- playback ---------- */
@@ -152,7 +159,7 @@ $('scrub').oninput = e => jump(+e.target.value);
 $('speed').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.rate = +b.dataset.v; for (const q of $('speed').children) q.setAttribute('aria-pressed', q === b); };
 const tog = (id, k) => $(id).onclick = e => { st[k] = !st[k]; $(id).setAttribute('aria-pressed', st[k]); chips(); render(); };
 tog('tB', 'bones'); tog('tP', 'path'); tog('tC', 'cmp');
-$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; setPlay(false); if (b.dataset.i) show(+b.dataset.i); else if (b.dataset.go === 'demo') use(st.demo, 1); else if (b.dataset.go === 'mine') use(st.mine); else { st.mine.splice(st.cur, 1); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); st.mine.length ? use(st.mine) : use(st.demo, 1); } };
+$('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; setPlay(false); if (b.dataset.i) show(+b.dataset.i); else if (b.dataset.go === 'demo') use(st.demo, 1); else if (b.dataset.go === 'mine') use(st.mine); else { st.mine.splice(st.cur, 1); relabel(); st.mine.length ? use(st.mine) : use(st.demo, 1); } };
 $('rows').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, S = A(); st.sel = st.sel === k ? null : k; for (const q of $('rows').children) q.setAttribute('aria-pressed', q.dataset.k === st.sel); if (st.sel) jump(k === 'knee' ? S.keys.trophy : k === 'tossarm' ? Math.round(S.keys.start + (S.keys.trophy - S.keys.start) * .4) : S.keys.contact); else render(); };
 $('stage').onkeydown = e => { if (!A()) return; const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); step(d); } else if (e.key === ' ') { e.preventDefault(); setPlay(!st.play); } };
 let drag = null;
@@ -163,7 +170,7 @@ addEventListener('pointerup', () => drag = null); addEventListener('pointercance
 /* ---------- corrections ---------- */
 const snap = S => (S.hist ||= []).push(JSON.stringify({ keys: S.keys, tap: S.tap ?? null, apex: S.apex ?? null }));
 function redo(S, msg) {
-  if (!E.refit(S)) { $('fixmsg').textContent = 'No body was found near this frame, so it can’t be measured.'; undo(true); return; }
+  if (S.kind && !E.moveContact(S, S.keys.contact) || !E.refit(S)) { $('fixmsg').textContent = 'No body was found near this frame, so it can’t be measured.'; undo(true); return; }
   S.g = null; const f = st.f; show(st.cur, f); $('fixmsg').textContent = msg;
 }
 function undo(quiet) { const S = A(), h = S.hist?.pop(); if (!h) return; Object.assign(S, JSON.parse(h)); E.refit(S); S.g = null; show(st.cur, st.f); if (!quiet) $('fixmsg').textContent = 'Last change undone.'; }
@@ -172,7 +179,7 @@ $('fix').onclick = e => {
   const k = e.target.closest('button')?.dataset.k, S = A(); if (!k || !S) return; setPlay(false); const f = st.f, K = S.keys;
   const bad = k === 'contact' ? f < 5 && 'Contact can’t be at the very start of the clip.' : f >= K.contact && 'This frame is after contact. Check the contact frame first.'; if (bad) { $('fixmsg').textContent = bad; return; }
   snap(S);
-  if (k === 'contact') { S.keys = completeKeys(S.poses, S.fps, f, K.hit, K.body); S.tap = null; } else if (k === 'apex') S.apex = f; else S.keys = { ...K, [k]: f };
+  if (k === 'contact' && S.kind) S.keys = { ...K, contact: Math.max(12, Math.min(S.frames.length - 7, f)) }; else if (k === 'contact') { S.keys = completeKeys(S.poses, S.fps, f, K.hit, K.body); S.tap = null; } else if (k === 'apex') S.apex = f; else S.keys = { ...K, [k]: f };
   redo(S, 'Updated. The numbers have been recalculated.');
 };
 $('tapball').onclick = () => { const S = A(); if (!S) return; jump(S.keys.contact); st.pick = true; st.cmp = false; $('tC').setAttribute('aria-pressed', false); chips(); render(); $('stage').classList.add('pick'); $('hint').textContent = 'Tap the centre of the ball'; $('hint').hidden = false; $('stage').scrollIntoView({ block: 'center' }); };
@@ -223,9 +230,9 @@ async function load(file) {
     const src = await E.Source.open(file); if (own.src && !st.mine.some(s => s.src === own.src)) own.src.close(); own.src = src; own.manual = false; manual(false);
     const d = src.dur; for (const id of ['t0', 't1']) $(id).max = d; $('t0').value = 0; $('t1').value = d; own.person = null; err('e2'); panel(2); own.t = Math.min(.3, d / 2); await showAt(own.t); labels();
     await autoPick();
-  } catch (e) { if ($('s2').hidden) { panel(1); err('e1', why(e)); } else err('e2', why(e)); } finally { $('drop').querySelector('b').textContent = 'Choose a serve video'; }
+  } catch (e) { if ($('s2').hidden) { panel(1); err('e1', why(e)); } else err('e2', why(e)); } finally { $('drop').querySelector('b').textContent = 'Choose a video'; }
 }
-const labels = () => { $('o0').textContent = sec(+$('t0').value); $('o1').textContent = sec(+$('t1').value); const n = $('t1').value - $('t0').value, s = n / $('slow').value * 6 * own.ms * 1.4 / 1000; $('est').textContent = own.manual ? '' : `Scanning ${n.toFixed(0)} s of video takes about ${s < 60 ? Math.max(5, Math.ceil(s / 5) * 5) + ' s' : Math.ceil(s / 60) + ' min'} on this device, plus a little more for each serve.`; };
+const labels = () => { $('o0').textContent = sec(+$('t0').value); $('o1').textContent = sec(+$('t1').value); const n = $('t1').value - $('t0').value, s = n / $('slow').value * 6 * own.ms * 1.4 / 1000; $('est').textContent = own.manual ? '' : `Scanning ${n.toFixed(0)} s of video takes about ${s < 60 ? Math.max(5, Math.ceil(s / 5) * 5) + ' s' : Math.ceil(s / 60) + ' min'} on this device, plus a little more for each stroke.`; };
 function drawPv(box) {
   const s = own.src, c = $('pv'), W = Math.min(1280, s.w), H = Math.round(W * s.h / s.w); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'), k = W / s.w; s.draw(x, [0, 0, s.w, s.h], W, H);
   const p = own.person && Math.abs(own.tp - own.t) < .02 ? own.person : null, b = box || (p && E.boxOf(p)), lw = W / 320;
@@ -255,12 +262,14 @@ for (const id of ['t0', 't1']) {
 }
 $('rot').onclick = async () => { own.src.rot = (own.src.rot + 90) % 360; own.person = null; drawPv(); autoPick(); };
 $('h2').value = store.get('height', '175'); $('hand').value = store.get('hand', 'auto'); $('height').value = $('h2').value;
-$('hand').onchange = () => store.set('hand', $('hand').value); $('slow').onchange = labels;
+function kindUi() { const s = $('kind').value !== 'serve', a = $('hand').options[0]; a.hidden = a.disabled = s; if (s && $('hand').value === 'auto') $('hand').value = 'R'; $('kindnote').hidden = !s; }
+$('kind').onchange = kindUi; $('hand').onchange = () => store.set('hand', $('hand').value); $('slow').onchange = labels;
 function manual(on) { own.manual = on; $('manual').hidden = !on; $('go').hidden = on; $('t1').hidden = on; document.querySelector('label[for=t1]').hidden = on; document.querySelector('label[for=t0]').firstChild.textContent = on ? 'Contact at ' : 'From '; }
 
 const opts = () => ({ slow: +$('slow').value, hand: $('hand').value, heightM: Math.max(100, Math.min(220, +$('h2').value || 175)) / 100 });
 $('go').onclick = () => run(); $('manual').onclick = () => run(own.t);
 async function run(contact) {
+  const want = $('kind').value, swing = want !== 'serve', noun = swing ? 'stroke' : 'serve';
   const src = own.src, o = opts(), from = +$('t0').value, to = +$('t1').value, done = []; store.set('height', Math.round(o.heightM * 100)); own.stop = false; panel(3); $('bar').value = 0; $('pleft').textContent = ''; $('cancel').textContent = 'Cancel';
   const lv = $('lv'); lv.width = 640; lv.height = Math.round(640 * src.h / src.w); let t0 = performance.now(), n0 = 0;
   const tick = async (i, n) => {
@@ -270,17 +279,22 @@ async function run(contact) {
   const one = async (sc, w) => { t0 = performance.now(); const S = await E.analyseServe(src, sc, w, o, tick); if (S) { S.src = src; S.id = 'm' + Math.random(); done.push(S); $('cancel').textContent = `Show the ${done.length} finished`; } };
   let fail = null, found = 0, low = false;
   try {
-    if (contact != null) { $('ptext').textContent = 'Analysing this serve…'; found = 1; await one({ samples: [{ t: own.tp / o.slow, p: own.person }] }, { from: Math.max(0, contact - 2.2 * o.slow), to: contact + .8 * o.slow, contact }); const S = done[0]; if (S && S.poses[S.keys.contact]?.[S.keys.hit][1] > S.poses[S.keys.contact]?.[0][1]) { done.pop(); low = true; } }
+    if (contact != null) { $('ptext').textContent = `Analysing this ${noun}…`; found = 1; const sc1 = { samples: [{ t: own.tp / o.slow, p: own.person }] }; if (swing) { t0 = performance.now(); const S = await E.analyseStroke(src, sc1, { contact }, o, tick); if (S) { S.src = src; S.id = 'm' + Math.random(); done.push(S); } } else await one({ samples: [{ t: own.tp / o.slow, p: own.person }] }, { from: Math.max(0, contact - 2.2 * o.slow), to: contact + .8 * o.slow, contact }); const S = done[0]; if (S && !swing && S.poses[S.keys.contact]?.[S.keys.hit][1] > S.poses[S.keys.contact]?.[0][1]) { done.pop(); low = true; } }
     else {
-      $('ptext').textContent = 'Looking for serves…'; const sc = await E.scan(src, own.person, own.tp, from, to, o.slow, tick), T = sc.tosses; found = T.length;
+      $('ptext').textContent = `Looking for ${noun}s…`; const sc = await E.scan(src, own.person, own.tp, from, to, o.slow, tick), T = swing ? findSwings(sc.samples) : sc.tosses; found = T.length;
+      if (swing) for (let i = 0; i < T.length; i++) {
+        $('ptext').textContent = `Checking swing ${i + 1} of ${T.length}`; t0 = performance.now(); const S = await E.analyseStroke(src, sc, { t: T[i].t * o.slow }, o, tick); if (!S) continue;
+        // two hits within .8 s are the same swing: keep the stronger
+        const p = done.findIndex(q => Math.abs(q.at - S.at) < .8); if (p >= 0 && done[p].weight >= S.weight) continue; S.src = src; S.id = 'm' + Math.random(); p >= 0 ? done[p] = S : done.push(S); $('cancel').textContent = `Show the ${done.length} finished`;
+      } else
       for (let i = 0; i < T.length; i++) { $('ptext').textContent = `Found ${T.length} serve${T.length > 1 ? 's' : ''}, analysing number ${i + 1}`; await one(sc, { from: Math.max(from, T[i].from - .9 * o.slow), to: Math.min(to, T[i].to + o.slow) }); }
     }
   } catch (e) { if (!(e instanceof E.Cancelled)) fail = e; }
-  if (done.length) { const at = st.mine.length; st.mine.push(...done); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); dlg.close(); use(st.mine, at); $('fixmsg').textContent = ''; $('match').scrollIntoView(); return; }
+  if (done.length) { const at = st.mine.length; st.mine.push(...done); relabel(); dlg.close(); const pick = done.findIndex(s => (s.kind || 'serve') === want); use(st.mine, at + Math.max(0, pick)); $('fixmsg').textContent = pick < 0 ? `No ${want} was found in this clip, so this is a ${done[0].kind}.` : ''; $('match').scrollIntoView(); return; }
   panel(2); await showAt(own.tp).catch(() => { }); ready();
   if (own.stop) return; if (fail) return err('e2', why(fail));
   manual(true); ready(); $('manual').disabled = !own.person;
-  err('e2', low ? 'The racket hand isn’t above the head here, so this doesn’t look like contact. Try another frame.' : contact != null ? 'The whole body wasn’t found around this frame. Try another frame, or mark the player again.' : (found ? 'Someone raised an arm, but no swing was seen. ' : 'No serve was found in this clip. ') + 'You can drag to the contact frame yourself and press “This is contact”.');
+  err('e2', low ? 'The racket hand isn’t above the head here, so this doesn’t look like contact. Try another frame.' : contact != null ? 'The whole body wasn’t found around this frame. Try another frame, or mark the player again.' : swing && o.lost ? 'The player was lost in too many frames. Film closer, so the player fills about a third of the picture, with nobody walking in front.' : swing ? 'No forehand or backhand was found in this clip. You can drag to the contact frame yourself and press “This is contact”.' : (found ? 'Someone raised an arm, but no swing was seen. ' : 'No serve was found in this clip. ') + 'You can drag to the contact frame yourself and press “This is contact”.');
 }
 $('cancel').onclick = () => { own.stop = true; };
 
@@ -309,17 +323,26 @@ function howto() {
   <path d="M${cam} ${cy + 8}V${g}M${cam} ${g - 26}l-16 26M${cam} ${g - 26}l16 26" stroke="#0e2443" stroke-width="4" stroke-linecap="round"/><rect x="${cam - 9}" y="${cy - 17}" width="18" height="34" rx="4" fill="#0e2443"/><rect x="${cam + 4}" y="${cy - 10}" width="5" height="20" rx="2" fill="#fff"/>
   <g stroke="#0e2443" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="${hP * .07}"><path d="M${px} ${head + hP * .22}L${px - hP * .03} ${g - hP * .48}L${px + hP * .06} ${g - hP * .25}L${px - hP * .02} ${g - 3}M${px - hP * .03} ${g - hP * .48}L${px - hP * .16} ${g - hP * .25}L${px - hP * .22} ${g - 3}M${px} ${head + hP * .24}L${px + hP * .16} ${head + hP * .04}L${px + hP * .2} ${head - hP * .16}M${px} ${head + hP * .26}L${px - hP * .2} ${head + hP * .3}L${px - hP * .2} ${head + hP * .1}"/><path d="M${px - hP * .02} ${head + hP * .3}L${px - hP * .03} ${g - hP * .5}" stroke="#fff" stroke-width="${hP * .16}"/></g>
   <circle cx="${px}" cy="${head + hP * .08}" r="${hP * .075}" fill="#0e2443"/><ellipse cx="${px - hP * .27}" cy="${head - hP * .06}" rx="${hP * .08}" ry="${hP * .12}" fill="none" stroke="#0e2443" stroke-width="3" transform="rotate(-20 ${px - hP * .27} ${head - hP * .06})"/><path d="M${px - hP * .23} ${head + hP * .05}l${hP * .03} ${hP * .06}" stroke="#0e2443" stroke-width="4"/><circle cx="${px + hP * .2}" cy="${head - hP * .85}" r="7" fill="#dcf04a" stroke="#0e2443" stroke-width="1.5"/>
-  ${T(cam - 20, H - 16, 'Phone at waist height')}${T((cam + px) / 2 + 40, H - 16, 'About 6 m behind', 'middle')}${T(px - hP * .1, 34, 'One body height of sky', 'end', '#0e2443')}`;
+  ${T(cam - 20, H - 16, 'Phone at waist height')}${W < 560 ? T(W - 16, H - 16, 'About 6 m behind', 'end') : T((cam + px) / 2 + 40, H - 16, 'About 6 m behind', 'middle')}${T(px - hP * .1, 34, 'One body height of sky', 'end', '#0e2443')}`;
 }
 const ro = new ResizeObserver(() => { howto(); render(); }); ro.observe($('howto')); ro.observe($('stage'));
 document.fonts?.ready.then(render);
 
 /* ---------- live practice hands its serves to the replay ---------- */
-setup({ store, pause: () => A() && setPlay(false), pickFile: () => $('open').click(), takeServes(L) { const at = st.mine.length; st.mine.push(...L); st.mine.forEach((s, i) => s.label = `Serve ${i + 1}`); use(st.mine, Math.min(at, st.mine.length - 1)); } });
+setup({ store, pause: () => A() && setPlay(false), pickFile: () => $('open').click(), takeServes(L) { const at = st.mine.length; st.mine.push(...L); relabel(); use(st.mine, Math.min(at, st.mine.length - 1)); } });
 
 /* ---------- how close is it ---------- */
-const match = setupMatch({ current: A, bitmap, joints3: E.joints3, saveFile: f => downloads.save(f), practise: k => { $('start').click(); $('what').value = k; } });
-hero($('fig'), $('figplay')); $('start2').onclick = () => $('start').click();
+const match = setupMatch({ current: A, bitmap, joints3: E.joints3, saveFile: f => downloads.save(f), readStroke: E.readStroke, film: () => openPick(), practise: k => { $('start').click(); $('what').value = k; } });
+const setFig = hero($('fig'), $('figplay'));
+// serve, forehand or backhand: the picture, the wording and which parts of the page apply
+function setKind(kind, own) {
+  if (st.kind !== kind) { st.kind = kind; setFig(kind); $('open').textContent = `Compare my ${kind}`; $('kind').value = kind; kindUi(); document.body.dataset.kind = kind; for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === kind); }
+  document.body.classList.toggle('nostroke', !own);
+}
+$('kinds').onclick = e => {
+  const k = e.target.closest('button')?.dataset.k; if (!k || k === st.kind) return; setPlay(false); const i = st.mine.findLastIndex(s => (s.kind || 'serve') === k);
+  if (i >= 0) use(st.mine, i); else if (k === 'serve' && st.demo.length) use(st.demo, 1); else { setKind(k, false); chips(); match.empty(k); }
+}; $('start2').onclick = () => $('start').click();
 
 /* ---------- start with the demo ---------- */
 (async () => {
