@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
@@ -25,9 +25,11 @@ function project(files: Record<string, string>) {
   return folder;
 }
 
-function check(...args: string[]) {
+const check = (...args: string[]) => checkWith(process.env, ...args);
+
+function checkWith(env: NodeJS.ProcessEnv, ...args: string[]) {
   return new Promise<{ code: number | null; output: string }>((resolve) => {
-    const child = spawn(process.execPath, [path.join(import.meta.dirname, "check.ts"), ...args]);
+    const child = spawn(process.execPath, [path.join(import.meta.dirname, "check.ts"), ...args], { env });
     let output = "";
     child.stdout.on("data", (chunk) => (output += chunk));
     child.stderr.on("data", (chunk) => (output += chunk));
@@ -195,6 +197,30 @@ null.call();
     assert.match(noSite.output, /先把網站跑起來/);
     assert.equal(missingPage.code, 1);
     assert.match(failures("F5", missingPage.output), /載入失敗（404）\n.*gone\.html/);
+  });
+
+  it("套件的嚴重漏洞擋下，比較輕的列成建議，查不到就說查不到", async () => {
+    // 換成假的 npm，測試才不用連網路，結果也不會隨新公布的漏洞改變。
+    const auditSays = (answer: object) => {
+      const folder = project({ "package.json": `{"dependencies":{"a":"1"}}`, "package-lock.json": "{}", "bin/npm": `#!/bin/sh\necho '${JSON.stringify(answer)}'\n` });
+      chmodSync(path.join(folder, "bin/npm"), 0o755);
+      return checkWith({ ...process.env, PATH: `${path.join(folder, "bin")}:${process.env.PATH}` }, folder);
+    };
+    const [serious, mild, clean, unknown] = await Promise.all([
+      auditSays({ vulnerabilities: { a: { name: "a", severity: "critical" }, b: { name: "b", severity: "low" } } }),
+      auditSays({ vulnerabilities: { b: { name: "b", severity: "moderate" } } }),
+      auditSays({ vulnerabilities: {} }),
+      auditSays({ error: { summary: "連不上" } }),
+    ]);
+    assert.equal(serious.code, 1);
+    assert.match(failures("A3", serious.output), /：a（critical）\n/);
+    assert.match(serious.output, /建議 {2}A3 .*：b（low）\n/);
+    assert.equal(mild.code, 0, mild.output);
+    assert.match(mild.output, /建議 {2}A3 .*：b（moderate）\n/);
+    assert.equal(clean.code, 0, clean.output);
+    assert.doesNotMatch(clean.output, /A3 {2}/);
+    assert.equal(unknown.code, 1);
+    assert.match(failures("A3", unknown.output), /查不到套件漏洞的資料/);
   });
 
   it("專案自己的指令失敗時，指出是哪一個", async () => {

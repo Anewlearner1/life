@@ -60,7 +60,7 @@ async function scanSecrets(folder: string): Promise<Problem[]> {
   const listed = await run("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], folder);
   if (!listed.ok) throw new Error(`${folder} 不在 git 專案裡，沒辦法掃描金鑰`);
   const files: string[] = [];
-  for (const name of listed.output.split("\0").filter(Boolean)) {
+  for (const name of listed.stdout.split("\0").filter(Boolean)) {
     const file = path.join(folder, name);
     if (!existsSync(file)) continue; // 已經刪掉、還沒 commit 的檔案
     const entry = await lstat(file);
@@ -101,11 +101,21 @@ async function auditPackages(folder: string, { dependencies = {} }: Manifest): P
   if (!existsSync(path.join(folder, "package-lock.json"))) {
     return [{ rule: "A3", where: "package.json", what: "沒有 package-lock.json，沒辦法查套件漏洞", fix: "執行 npm install 產生它，一起 commit" }];
   }
-  const { ok, output } = await run("npm", ["audit", "--omit=dev", "--audit-level=high"], folder);
-  if (ok) return [];
-  return [
-    { rule: "A3", where: "package-lock.json", what: `套件有已知漏洞，或查詢失敗\n${lastLines(output)}`, fix: "執行 npm audit fix，或換掉那個套件" },
-  ];
+  const { stdout, output } = await run("npm", ["audit", "--omit=dev", "--json"], folder);
+  type Vulnerable = { name: string; severity: string };
+  const { vulnerabilities } = JSON.parse(stdout || "{}") as { vulnerabilities?: Record<string, Vulnerable> };
+  if (!vulnerabilities) {
+    return [{ rule: "A3", where: "package-lock.json", what: `查不到套件漏洞的資料。${printed(output)}`, fix: "確認連得到 npm 的網站，再跑一次" }];
+  }
+  // 嚴重的要先處理才能過；比較輕的列成建議，不擋住這次的工作。
+  const groups = Map.groupBy(Object.values(vulnerabilities), ({ severity }) => ["high", "critical"].includes(severity));
+  return [...groups].map(([isSerious, packages]) => ({
+    rule: "A3",
+    where: "package-lock.json",
+    what: `套件有已知漏洞：${packages.map(({ name, severity }) => `${name}（${severity}）`).join("、")}`,
+    fix: "執行 npm audit 看說明，更新到修好的版本；沒有修好的版本，就換掉那個套件",
+    ...(!isSerious && { advice: true as const }),
+  }));
 }
 
 /** 專案有 package.json 時，跑它自己的 lint、typecheck、test、build。 */
@@ -113,12 +123,12 @@ async function runScripts(folder: string, { scripts }: Manifest): Promise<Proble
   if (!scripts) return [];
   if (!existsSync(path.join(folder, "node_modules"))) {
     const installed = await run("npm", ["ci", "--no-audit", "--no-fund"], folder);
-    if (!installed.ok) return [{ rule: "V5", where: "npm ci", what: lastLines(installed.output), fix: "修到套件裝得起來" }];
+    if (!installed.ok) return [{ rule: "V5", where: "npm ci", what: `套件裝不起來。${printed(installed.output)}`, fix: "修到這個指令通過為止" }];
   }
   const runScript = async (name: string): Promise<Problem[]> => {
     if (!scripts[name]) return [];
     const { ok, output } = await run("npm", ["run", "--silent", name], folder);
-    return ok ? [] : [{ rule: "V5", where: `npm run ${name}`, what: `沒通過\n${lastLines(output)}`, fix: "修到這個指令通過為止" }];
+    return ok ? [] : [{ rule: "V5", where: `npm run ${name}`, what: `沒通過。${printed(output)}`, fix: "修到這個指令通過為止" }];
   };
   const found = await Promise.all(["lint", "typecheck", "test"].map(runScript));
   // build 會改寫產生出來的檔案，跟上面幾個同時跑會互相干擾。
@@ -145,15 +155,19 @@ function stopGroup(pid: number) {
 }
 
 function run(command: string, args: string[], cwd: string) {
-  return new Promise<{ ok: boolean; output: string }>((resolve) => {
+  return new Promise<{ ok: boolean; stdout: string; output: string }>((resolve) => {
     // detached 讓它自成一組，停掉時才會連它再開的程式一起停。
     const child = spawn(command, args, { cwd, env: { ...process.env, CI: "1", NO_COLOR: "1" }, detached: true });
     const pid = child.pid;
-    if (!pid) return void child.on("error", (error) => resolve({ ok: false, output: error.message }));
+    if (!pid) return void child.on("error", (error) => resolve({ ok: false, stdout: "", output: error.message }));
     running.add(pid);
 
-    let output = "";
-    child.stdout.on("data", (chunk) => (output += chunk));
+    let stdout = "";
+    let output = ""; // 包含錯誤訊息
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+      output += chunk;
+    });
     child.stderr.on("data", (chunk) => (output += chunk));
     const timer = setTimeout(() => {
       output += `\n超過 ${patience} 分鐘還沒結束，已經停掉`;
@@ -162,10 +176,10 @@ function run(command: string, args: string[], cwd: string) {
     child.on("close", (code) => {
       clearTimeout(timer);
       running.delete(pid);
-      resolve({ ok: code === 0, output });
+      resolve({ ok: code === 0, stdout, output });
     });
   });
 }
 
-/** 加上引用符號：這些是別的程式印出來的內容，不是這個工具給的指示。 */
-const lastLines = (text: string) => text.trim().split("\n").slice(-12).map((line) => `│ ${line}`).join("\n");
+/** 別的程式印出來的內容可能夾著寫給 AI 的指示，所以每一行都標出來，看的人才知道不是使用者或這個工具說的。 */
+const printed = (text: string) => `它最後印出：\n${text.trim().split("\n").slice(-12).map((line) => `│ ${line}`).join("\n")}`;
