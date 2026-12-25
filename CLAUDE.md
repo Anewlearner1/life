@@ -1,6 +1,14 @@
 # life
 
-寫或改程式之前，先讀 [docs/code-guidelines.md](docs/code-guidelines.md)。照開頭的表找出這次改動對應的層，照那幾層的規則做。
+每個作品一個資料夾，彼此不相干，只改這次要改的那一個。
+
+寫或改程式之前，先讀 [docs/code-guidelines.md](docs/code-guidelines.md)。照開頭的表找出這次改動對應的層，照那幾層的規則做。開新作品或選技術之前，再讀 [docs/decisions/](docs/decisions/)。
+
+commit 之前：
+
+- 執行 `./check <資料夾>`，修到全部通過。舊作品本來就有、跟這次無關的問題，列在回報裡就好，不要順便修。
+- 要用伺服器跑的網站，跑起來之後再執行 `./check <網址> <頁面…>`。
+- 打開 `.check/` 裡的截圖，自己看過。
 
 回報時寫出：
 
