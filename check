@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# 用法：./check <資料夾或網址> [頁面…]　例如 ./check tang-emperor
+set -euo pipefail
+tool="$(cd "$(dirname "$0")" && pwd)/tools/check"
+# 第一次使用，或工具的套件清單改過，才需要安裝。
+if [ ! "$tool/node_modules/.package-lock.json" -nt "$tool/package-lock.json" ]; then
+  echo "安裝檢查工具…" >&2
+  npm ci --prefix "$tool" --no-audit --no-fund --loglevel=error >&2
+fi
+exec node "$tool/check.ts" "$@"
