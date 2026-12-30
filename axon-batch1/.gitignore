@@ -3,3 +3,5 @@ output/
 node_modules
 axon
 __pycache__/
+site/v/
+site/p/

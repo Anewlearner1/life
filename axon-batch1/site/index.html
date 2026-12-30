@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>AXON 核心訓練 50 式</title>
+<meta name="claude:search" content="A video library of 50 core exercises shown on a translucent blue anatomical figure with the target muscle glowing gold. People filter by muscle, level or equipment, follow a seven-day plan, and play each one-minute video with steps they can jump to. Dark cobalt website in Traditional Chinese with English narration. Also: AXON core training, exercise library, workout gallery, 核心訓練影片.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="50 支核心訓練解剖動畫：目標肌群、正確做法與常見錯誤，每支約一分鐘。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#041224;--deep:#0a2a6b;--blue:#1f5fe0;--panel:#0a1f3d;--line:#1d3a66;--ink:#f2f7ff;--soft:#a9bfde;--gold:#ffb13d;--mint:#5fe3c0;--red:#ff8272}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Archivo,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+body.lock{overflow:hidden}
+a{color:inherit}img,video{display:block;max-width:100%}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(40px,6.4vw,76px);font-weight:900;line-height:1.08}
+h2{font-size:clamp(28px,3.6vw,42px);font-weight:900}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.band{padding:clamp(44px,6vw,84px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:6px 22px;padding:0 max(5vw,16px);min-height:60px}
+header b{font-size:20px;font-weight:700;margin-right:auto}
+header a{text-decoration:none;padding:12px 0;font-weight:500;white-space:nowrap}header a:hover{color:var(--mint)}
+.hero{position:relative;overflow:hidden;min-height:min(78vh,720px);display:flex;align-items:center;padding:24px max(5vw,16px) 48px}
+.hero video{position:absolute;right:0;top:50%;transform:translateY(-50%);width:min(76vw,1180px);-webkit-mask:linear-gradient(90deg,transparent,#000 26%),linear-gradient(transparent,#000 12%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 26%),linear-gradient(transparent,#000 12%,#000 86%,transparent);mask-composite:intersect}
+.hero div{position:relative;max-width:430px}
+.hero p{margin:18px 0 26px;font-size:18px;color:#d5e3f8}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:8px;border:0;background:var(--gold);color:#2a1700;font-weight:700;text-decoration:none;margin:0 8px 8px 0}
+.btn.alt{background:var(--deep);color:var(--ink)}button:disabled{opacity:.4;cursor:default}.btn:hover{filter:brightness(1.1)}
+.plan{background:var(--deep)}
+.sub{color:var(--soft);margin-top:10px}.sub{padding-right:max(0px,100% - 44em)}.plan .sub{color:#d3e1fb}
+.day{display:grid;grid-template-columns:190px repeat(3,minmax(0,1fr));gap:16px;padding:20px 0;border-top:1px solid #3a5da6}
+.day:first-of-type{margin-top:28px}
+.day h3{font-size:22px;font-weight:900}.day h3 span{display:block;font-size:16px;font-weight:500;color:var(--gold)}
+.day p{font-size:14px;color:#d3e1fb;margin-top:8px}
+.st{display:grid;grid-template-columns:44% 1fr;gap:12px;align-items:center;text-align:left;background:var(--bg);border:0;border-radius:8px;overflow:hidden;padding:0 10px 0 0;font-weight:700;line-height:1.35}
+.st img{height:100%;min-height:92px;object-fit:cover}.st:hover{background:#082046}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1700;font-weight:700}
+.chip small{font-size:13px;opacity:.75;margin-left:5px}
+input,select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 14px}
+input{flex:1 1 220px}select{flex:0 1 auto}
+#count{margin:20px auto 14px;color:var(--soft)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:26px 20px}
+.card{display:block;text-align:left;background:none;border:0;padding:0;width:100%}
+.card span{display:block;position:relative;border-radius:10px;overflow:hidden;background:var(--panel)}
+.card img{width:100%;aspect-ratio:800/511;object-fit:cover;transition:transform .35s}.card:hover img{transform:scale(1.05)}
+.card i{position:absolute;right:8px;bottom:8px;background:#041224d9;border-radius:5px;padding:1px 8px;font:500 13px/1.6 Archivo,sans-serif}
+.card h3{font-size:19px;font-weight:700;margin-top:11px}.card p{font-size:14px;color:var(--soft);margin-top:3px}.card em{font-style:normal;color:var(--gold)}
+#none{padding:36px 0;color:var(--soft)}
+.notes{background:var(--panel)}.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:26px}
+.cols h3{font-size:19px;margin-bottom:8px}.cols p{color:#c7d7ef}
+footer{padding:28px max(5vw,16px) 44px;font-size:14px;color:var(--soft)}
+dialog{border:0;padding:0;margin:auto;width:min(1040px,100vw);max-width:100vw;max-height:100dvh;background:var(--panel);color:var(--ink);border-radius:14px;overflow:hidden}
+dialog::backdrop{background:#010812e0}
+.box{display:grid;grid-template:minmax(0,1fr)/auto minmax(0,1fr);height:min(94dvh,860px)}
+.box video{height:100%;aspect-ratio:9/16;background:#030c19}
+.info{overflow-y:auto;padding:22px 26px 26px}
+.bar{display:flex;gap:8px;margin-bottom:14px}.bar span{margin-right:auto;align-self:center;color:var(--soft)}
+.bar button{min-width:44px;min-height:44px;padding:0 14px;border-radius:8px;border:0;background:#15325e}.bar button:hover{background:var(--blue)}
+.info h2{font-size:30px}.en{color:var(--soft);margin-top:4px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:18px 0}dt{color:var(--soft)}dd{margin:0;font-weight:500}
+.good{color:var(--mint)}.bad{color:var(--red)}
+ol{list-style:none;margin:0;padding:0}
+ol button{display:grid;grid-template-columns:42px 1fr;gap:10px;width:100%;min-height:44px;text-align:left;border:0;border-radius:6px;background:none;padding:8px 10px;line-height:1.45}
+ol button:hover{background:#15325e}ol button[aria-current=true]{background:var(--blue)}
+ol time{font-size:14px;color:var(--soft)}ol [aria-current=true] time{color:inherit}ol small{display:block;font-size:13px;color:var(--soft)}ol [aria-current=true] small{color:#dbe7ff}
+@media(max-width:860px){.day{grid-template-columns:repeat(3,minmax(0,1fr))}.day>div{grid-column:1/-1}.st{grid-template-columns:1fr;gap:0;padding:0;align-content:start}.st img{width:100%;height:auto;min-height:0;aspect-ratio:800/511}.st b{padding:8px 10px 10px;font-size:14px}.cols{grid-template-columns:1fr;gap:22px}}
+@media(max-width:700px){
+.hero{display:block;padding:0 16px 34px;min-height:0}.hero video{position:static;transform:none;width:calc(100% + 32px);max-width:none;margin:0 -16px -14px;-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
+header{gap:16px}header b{font-size:17px}header a{font-size:15px}
+#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}.card h3{font-size:16px}
+dialog{border-radius:0;height:100dvh;margin:0}.box{display:block;max-height:none;height:100dvh;overflow-y:auto}.box video{width:100%;height:auto;max-height:74dvh}.info{overflow:visible;padding:14px 16px 40px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><b>AXON</b><a href="#plan">七天挑戰</a><a href="#library">動作庫</a><a href="#notes">使用說明</a></header>
+<main>
+<section class="hero">
+  <video id="loop" src="p/hero.mp4" poster="p/hero.jpg" muted loop playsinline aria-label="半透明人體示範熊爬，腹斜肌亮起"></video>
+  <div><h1>核心訓練<br>50 式</h1>
+  <p>每支約一分鐘。看清楚目標肌群在哪裡、動作怎麼做，以及最常見的錯誤。</p>
+  <a class="btn" href="#plan">從七天挑戰開始</a><a class="btn alt" href="#library">瀏覽全部動作</a></div>
+</section>
+<section class="band plan" id="plan">
+  <h2>七天挑戰</h2>
+  <p class="sub">每天 6 分鐘：每站練 30 秒、休息或換姿勢 30 秒，依序做完 3 站，共 2 輪。姿勢不穩就提早休息，七天也不必連續完成。</p>
+  <div id="days"></div>
+</section>
+<section class="band" id="library">
+  <h2>動作庫</h2>
+  <div class="tools" id="muscles" role="group" aria-label="目標肌群"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="搜尋動作，例如：棒式、bridge" aria-label="搜尋動作">
+    <select id="level" aria-label="難度"><option value="">全部難度</option><option value="L1">L1 基礎控制</option><option value="L2">L2 穩定與耐力</option><option value="L3">L3 進階肌力</option></select>
+    <select id="gear" aria-label="器材"><option value="">全部器材</option></select>
+  </div>
+  <p id="count" role="status"></p>
+  <div id="grid"></div>
+  <p id="none" hidden>沒有符合的動作。<button class="chip" id="clear">清除篩選</button></p>
+</section>
+<section class="band notes" id="notes">
+  <h2>練習前先看</h2>
+  <div class="cols">
+    <div><h3>怎麼選難度</h3><p>從 L1 開始。能穩定呼吸、全程不痛地完成，再進到下一級。影片中的次數是起始建議，可以依狀況減少。</p></div>
+    <div><h3>什麼時候停</h3><p>出現疼痛、麻木或暈眩請停止。有傷病或術後需求，請先諮詢專業人員。本站內容是動作示意，不是醫療建議。</p></div>
+    <div><h3>看懂畫面</h3><p>金色是這個動作的目標肌群，紅色是常見錯誤。亮度只是示意，不代表用力程度。使用彈力帶前，請檢查磨損和固定點。</p></div>
+  </div>
+</section>
+</main>
+<footer>解剖模型：Z-Anatomy / Gauthier Kervyn et al.，<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>。影片為英文旁白，附英文與繁體中文字幕。</footer>
+<dialog id="dlg" aria-labelledby="ti"><div class="box">
+  <video id="vid" controls playsinline preload="metadata"></video>
+  <div class="info">
+    <div class="bar"><span id="no"></span><button id="prev">上一支</button><button id="next">下一支</button><button id="close">關閉</button></div>
+    <h2 id="ti"></h2><p class="en" id="en"></p><dl id="facts"></dl><ol id="steps"></ol>
+  </div>
+</div></dialog>
+<script src="data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const byId = new Map(EPISODES.map(e => [e.id, e]));
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const PLAN = [
+  ['呼吸與支撐', [1, 4, 5], '四足跪不適，可改仰躺腹部支撐。'],
+  ['骨盆控制', [6, 8, 9], '縮短腳跟滑動的距離。'],
+  ['抗伸展', [4, 12, 16], '跪姿棒式分成短組。'],
+  ['低強度恢復', [1, 11, 3], '俯臥不適，可改仰躺呼吸。'],
+  ['側向穩定', [9, 26, 48], '縮短側棒式的撐起時間。第一輪左側，第二輪右側。'],
+  ['後側控制', [20, 38, 19], '臀橋少抬高一點。'],
+  ['全身整合', [48, 21, 14], '鳥狗式可改單臂前伸，死蟲式可改腳跟滑動。'],
+];
+const ep = n => byId.get('ep' + String(n).padStart(2, '0'));
+$('days').innerHTML = PLAN.map(([name, list, tip], i) => `<div class="day"><div><h3>第 ${i + 1} 天<span>${name}</span></h3><p>想輕鬆一點：${tip}</p></div>${
+  list.map(ep).map(e => `<button class="st" data-ep="${e.id}"><img src="p/${e.id}.jpg" alt="" loading="lazy"><b>${e.zh}</b></button>`).join('')}</div>`).join('');
+
+let muscle = '';
+let shown = EPISODES;
+const muscles = [...new Set(EPISODES.map(e => e.muscle))].map(m => [m, EPISODES.filter(e => e.muscle === m).length]).sort((a, b) => b[1] - a[1]);
+$('muscles').innerHTML = [['', EPISODES.length], ...muscles].map(([m, n]) => `<button class="chip" data-m="${m}" aria-pressed="${!m}">${m || '全部'}<small>${n}</small></button>`).join('');
+$('gear').innerHTML += [...new Set(EPISODES.map(e => e.gear))].map(g => `<option>${g}</option>`).join('');
+function draw() {
+  const q = $('q').value.trim().toLowerCase(), level = $('level').value, gear = $('gear').value;
+  shown = EPISODES.filter(e => (!muscle || e.muscle === muscle) && (!level || e.level === level) && (!gear || e.gear === gear)
+    && (!q || `${e.id} ${e.zh} ${e.en} ${e.muscle} ${e.cue}`.toLowerCase().includes(q)));
+  for (const b of $('muscles').children) b.setAttribute('aria-pressed', b.dataset.m === muscle);
+  $('count').textContent = `${shown.length} 個動作`;
+  $('none').hidden = shown.length > 0;
+  $('grid').innerHTML = shown.map(e => `<button class="card" data-ep="${e.id}"><span><img src="p/${e.id}.jpg" alt="" loading="lazy"><i>${mmss(e.sec)}</i></span><h3>${e.zh}</h3><p><em>${e.muscle}</em>　${e.level}　${e.gear}</p></button>`).join('');
+}
+$('muscles').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { muscle = b.dataset.m; draw(); } });
+for (const id of ['q', 'level', 'gear']) $(id).addEventListener('input', draw);
+$('clear').addEventListener('click', () => { muscle = ''; $('q').value = $('level').value = $('gear').value = ''; draw(); });
+
+const dlg = $('dlg'), vid = $('vid');
+let cur = null, list = EPISODES;
+function show(e, play) {
+  cur = e;
+  $('no').textContent = `第 ${+e.id.slice(2)} 支`;
+  $('ti').textContent = e.zh;
+  $('en').textContent = e.en;
+  $('facts').innerHTML = [['目標肌群', e.muscle], ['難度', e.level], ['器材', e.gear], ['份量', e.dose], ['重點', e.cue, 'good'], ['常見錯誤', e.error, 'bad']].map(([k, v, c]) => `<dt>${k}</dt><dd class="${c || ''}">${v}</dd>`).join('');
+  $('steps').innerHTML = e.steps.map(([, at, zh, en]) => `<li><button data-at="${at}"><time>${mmss(at)}</time><span>${zh}<small>${en}</small></span></button></li>`).join('');
+  vid.poster = `p/${e.id}.jpg`;
+  vid.src = `v/${e.id}.mp4`;
+  const i = list.indexOf(e);
+  $('prev').disabled = i <= 0; $('next').disabled = i < 0 || i >= list.length - 1;
+  if (!dlg.open) { dlg.showModal(); document.body.classList.add('lock'); $('loop').pause(); }
+  document.querySelector('.info').scrollTop = 0; document.querySelector('.box').scrollTop = 0;
+  if (play) vid.play().catch(() => {});
+}
+const go = id => { if (location.hash === '#' + id) show(byId.get(id), true); else location.hash = id; };
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-ep]');
+  if (!b) return;
+  const plan = b.closest('.day');
+  list = plan ? [...plan.querySelectorAll('[data-ep]')].map(x => byId.get(x.dataset.ep)) : shown;
+  go(b.dataset.ep);
+});
+const step = d => { const e = list[list.indexOf(cur) + d]; if (e) go(e.id); };
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('close').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
+dlg.addEventListener('close', () => {
+  vid.pause(); vid.removeAttribute('src'); vid.load();
+  document.body.classList.remove('lock'); startLoop();
+  if (byId.has(location.hash.slice(1))) history.replaceState(null, '', location.pathname + location.search);
+});
+$('steps').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { vid.currentTime = +b.dataset.at + .05; document.querySelector('.box').scrollTop = 0; vid.play().catch(() => {}); } });
+vid.addEventListener('timeupdate', () => {
+  const all = [...$('steps').querySelectorAll('button')];
+  const on = all.filter(b => +b.dataset.at <= vid.currentTime).pop();
+  for (const b of all) b.setAttribute('aria-current', b === on);
+});
+const route = play => { const e = byId.get(location.hash.slice(1)); if (e) show(e, play); else if (dlg.open) dlg.close(); };
+addEventListener('hashchange', () => route(true));
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+function startLoop() { if (!calm.matches) $('loop').play().catch(() => {}); }
+draw(); startLoop(); route(false);
+}
+</script>
+</body>
+</html>
