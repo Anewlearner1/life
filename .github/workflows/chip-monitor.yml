@@ -1,0 +1,63 @@
+name: 台股籌碼監控
+
+on:
+  schedule:
+    # 週一到週六 22:17（台灣時間）。法人資料每天傍晚更新，集保資料每週更新一次
+    - cron: "17 14 * * 1-6"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 執行方式
+        type: choice
+        options: [正式檢查, 只看結果不通知, 測試通知]
+  push:
+    paths: ["chipwatch/**", "tests/**", "config.toml", "requirements.txt", ".github/workflows/chip-monitor.yml"]
+
+permissions:
+  contents: write # 把狀態存回 repo
+  issues: write # 用 GitHub Issue 通知
+
+concurrency:
+  group: chip-monitor-${{ github.ref }}
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - name: 測試
+        if: github.event_name == 'push'
+        run: python -m pytest -q
+
+      - name: 檢查籌碼
+        env:
+          MODE: ${{ github.event_name == 'push' && '只看結果不通知' || inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: |
+          case "$MODE" in
+            只看結果不通知) python -m chipwatch --dry-run ;;
+            測試通知) python -m chipwatch --test-notify ;;
+            *) python -m chipwatch ;;
+          esac
+
+      # 就算上一步回報「某檔查不到資料」，已通知過的狀態仍要存，否則明天會重複通知
+      - name: 儲存狀態
+        if: always() && github.event_name != 'push'
+        run: |
+          git add state 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "更新籌碼監控狀態"
+          git pull --rebase && git push

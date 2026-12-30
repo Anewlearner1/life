@@ -1,0 +1,27 @@
+# 台股籌碼監控設定
+#
+# 流通籌碼 = 總發行張數 − 董監持股
+# 比例     = 主力持有張數 ÷ 流通籌碼
+
+# true：掃描全部上市櫃公司，任何一檔「突破」門檻就通知
+# false：只看下面 [[stocks]] 列出的自選股
+scan_all = true
+
+# 持股超過幾張算大戶（集保的分級只有 400、600、800、1000 可選）
+big_holder_lots = 1000
+
+# 大戶持股比例門檻（%），每週更新
+holders_percent = 70
+
+# 外資＋投信＋自營商累計淨買超門檻（%），每日更新，只檢查自選股
+accumulation_percent = 5
+accumulation_days = 90
+
+# 達標後要先跌回「門檻 − 這個值」以下，再次突破才會重新通知（單位：百分點）
+rearm_gap = 1
+
+# 自選股。門檻可以個別設定，沒寫就用上面的預設值
+# [[stocks]]
+# code = "2330"
+# holders_percent = 90
+# accumulation_percent = 3
