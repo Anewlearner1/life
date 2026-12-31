@@ -538,12 +538,12 @@ export async function init(canvas) {
     text('Anatomy: Z-Anatomy / Gauthier Kervyn et al. · CC BY-SA 4.0', 510, 1740, 22, '#7090a8', {weight: 400});
   }
 
-  // ---- website look: white bones and orange muscle on flat cobalt, no captions ----
-  const LIFT = {bone: 0xf3f6ff, glow: 'vec3(.80,.88,1.)', muscle: 0xff6a13};
+  // ---- website look: white bones and orange muscle on flat black, no captions ----
+  const LIFT = {bone: 0xfaf4ea, glow: 'vec3(1.,.93,.85)', muscle: 0xff6a13};
   let fadeRibs = null;
   function siteLook() {
     scene.traverse(o => {
-      if (o.isHemisphereLight) { o.color.set(0xffffff); o.groundColor.set(0x6f8fff); o.intensity = 1.5; }
+      if (o.isHemisphereLight) { o.color.set(0xffffff); o.groundColor.set(0x8a8580); o.intensity = 1.5; }
       if (o.isDirectionalLight) { o.color.set(0xffffff); o.intensity = o.position.z > 0 ? 1.9 : 1.1; }
     });
     bone.color.set(LIFT.bone); bone.specular.set(0x222222);
@@ -553,9 +553,9 @@ export async function init(canvas) {
       m.fragmentShader = `uniform float err; uniform float spot; uniform float fade; varying vec3 n; varying float r; void main(){float f=pow(1.-abs(normalize(n).z),2.4); gl_FragColor=vec4(${LIFT.glow},(.07+.62*f)*fade);}`;
       m.needsUpdate = true;
     }
-    mat.material.color.set(0x0c2fc0); mat.material.opacity = 1; edges.material.color.set(0x4d74ff);
-    bandMaterial.color.set(0x0a0f24); bandMaterial.emissive.set(0x000000);
-    post.material.color.set(0x0a0f24);
+    mat.material.color.set(0x1b1a1c); mat.material.opacity = 1; edges.material.color.set(0x4a4745);
+    bandMaterial.color.set(0xffd23f); bandMaterial.emissive.set(0x4a3500);
+    post.material.color.set(0x5a5654);
     gapMaterial.opacity = 0;
   }
   const shotOut = (type, q, ground) => {
@@ -572,7 +572,7 @@ export async function init(canvas) {
     const pick = list.map(s => s.cam).find(c => !/orbit|under|upper|trunk|top/.test(c)) ?? 'full';
     return {start: list[0].start, end: list.at(-1).start + list.at(-1).frames - 1, cam: pick.replace(/L$/, '')};
   }
-  function loopFrame(frame, cam, ground) {
+  function loopFrame(frame, cam, ground, measure) {
     const {episode, plan} = current, m = moves();
     const {state} = stateAt(plan, frame), first = stateAt(plan, m.start).state;
     const back = ease((frame - (m.end - 24)) / 24);
@@ -586,8 +586,25 @@ export async function init(canvas) {
     setBand(solved, episode);
     gap.visible = bar.visible = false; mat.visible = edges.visible = true;
     const v = view(cam ?? m.cam, solved, episode, .5);
-    if (!loopFrame.cam || loopFrame.id !== episode.id) { loopFrame.cam = v; loopFrame.id = episode.id; }
-    const c = loopFrame.cam, half = c.half * 1.04;
+    if (loopFrame.id !== episode.id) loopFrame.box = null, loopFrame.id = episode.id;
+    if (measure) { // grow one box over the whole loop so hands and feet never leave the frame
+      const inv = v.q.clone().invert(), pad = .035;
+      loopFrame.box ??= new T.Box3();
+      loopFrame.q = v.q;
+      const pts = [vec(0, 1.71, 0), vec(0, 1.6, .13), vec(0, 1.6, -.13)].map(p => p.applyMatrix4(solved.T.head));
+      for (const side of ['l', 'r']) {
+        const x = side === 'l' ? 1 : -1;
+        pts.push(vec(x * .28, .68, .03).applyMatrix4(solved.T['hand' + side]), vec(x * .08, 0, .17).applyMatrix4(solved.T['foot' + side]), vec(x * .08, 0, -.05).applyMatrix4(solved.T['foot' + side]));
+      }
+      for (const p of [...Object.values(solved.joints).filter(j => j?.isVector3), ...pts, ...(['side'].includes(episode.band) || episode.arms === 'bug' && episode.band ? [anchorOf(episode)] : []), vec(.17, 1.32, .12).applyMatrix4(solved.T.chest), vec(-.17, 1.32, -.12).applyMatrix4(solved.T.chest), vec(0, .86, .13).applyMatrix4(solved.T.pelvis), vec(0, .86, -.13).applyMatrix4(solved.T.pelvis)]) {
+        const q = p.clone().applyQuaternion(inv);
+        loopFrame.box.expandByPoint(q.clone().addScalar(pad)).expandByPoint(q.addScalar(-pad));
+      }
+      return null;
+    }
+    const size = loopFrame.box.getSize(new T.Vector3());
+    const c = {q: loopFrame.q, center: loopFrame.box.getCenter(new T.Vector3()).applyQuaternion(loopFrame.q)};
+    const half = Math.max(size.x / 2, size.y / 2 * VIEW.w / VIEW.h) * 1.09;
     camera.left = -half; camera.right = half; camera.top = half * VIEW.h / VIEW.w; camera.bottom = -camera.top;
     camera.quaternion.copy(c.q);
     camera.position.copy(c.center).add(vec(0, 0, 6).applyQuaternion(c.q));

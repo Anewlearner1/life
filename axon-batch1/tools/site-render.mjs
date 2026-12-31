@@ -7,7 +7,7 @@ import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {episodes} from '../src/episodes.mjs';
 
-const root = new URL('..', import.meta.url).pathname, COBALT = '#1540f0';
+const root = new URL('..', import.meta.url).pathname, GROUND = '#0b0b0c';
 const [mode, wanted = ''] = process.argv.slice(2);
 const durations = JSON.parse(await readFile(root + 'build/voice/durations.json', 'utf8'));
 const bundle = await build({entryPoints: [root + 'src/scene.mjs'], bundle: true, write: false, format: 'iife', globalName: 'Scene', nodePaths: [root + 'node_modules'], logLevel: 'warning'});
@@ -25,17 +25,19 @@ page.on('pageerror', e => { console.error(e); process.exit(1); });
 await page.goto(`http://127.0.0.1:${server.address().port}/`);
 await page.evaluate(async () => { window.scene = await Scene.init(document.querySelector('canvas')); scene.siteLook(); });
 const load = id => page.evaluate(([i, d]) => scene.load(i, d), [episodes.findIndex(e => e.id === id), durations]);
-const loop = async f => Buffer.from(await page.evaluate(([f, c]) => scene.loopFrame(f, null, c), [f, COBALT]), 'base64');
+const fit = async m => { for (let f = m.start; f <= m.end; f += 9) await page.evaluate(f => scene.loopFrame(f, null, null, true), f); };
+const loop = async f => Buffer.from(await page.evaluate(([f, c]) => scene.loopFrame(f, null, c), [f, GROUND]), 'base64');
 
 // Scroll story: camera angle at each stop and the muscle that lights up there.
 export const STOPS = [[-28, null], [-8, 'diaphragm'], [18, 'rectus'], [62, 'obliques'], [100, 'tva'], [178, 'erector'], [222, 'gluteus'], [340, 'all']];
 const PER = 12;
 if (mode === 'test') {
   await mkdir(root + 'build/check', {recursive: true});
-  for (const id of ['EP04', 'EP38', 'EP21', 'EP48']) {
+  for (const id of ['EP04', 'EP38', 'EP19', 'EP49']) {
     await load(id);
     const m = await page.evaluate(() => scene.moves());
     console.log(id, m, await page.evaluate(() => scene.load.length));
+    await fit(m);
     await writeFile(`${root}build/check/l-${id}.jpg`, await loop(m.start + 60));
   }
 }
@@ -44,6 +46,7 @@ if (mode === 'loops') {
   for (const id of wanted.split(',')) {
     await load(id);
     const m = await page.evaluate(() => scene.moves()), out = `${root}site/l/${id.toLowerCase()}`;
+    await fit(m);
     const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', '25', '-c:v', 'mjpeg', '-i', '-',
       '-vf', 'scale=960:-2:in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-threads', '1',
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', out + '.mp4'], {stdio: ['pipe', 'inherit', 'inherit']});
