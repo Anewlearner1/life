@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>AXON 新版設計預覽</title>
+<meta name="claude:search" content="Preview of a beginner core-training website. The home page starts today's six-minute workout with one tap, then a scroll story turns an anatomical skeleton and lights up each core muscle in orange. A guided player loops each exercise, counts down thirty seconds, rests, and moves on. White, flat cobalt and bright orange, in Traditional Chinese. Also: home workout timer, 7-day core challenge, 核心訓練, 跟練計時器.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="logo" href="#top">AXON</a><a href="#core">認識核心</a><a href="#week">七天菜單</a></header>
+<main id="top">
+  <section class="hero">
+    <div class="pitch">
+      <h1 id="h1">今天<br>練六分鐘</h1>
+      <p id="lead"></p>
+      <button class="go" id="start"></button>
+      <div class="week" id="dots" aria-label="七天進度"></div>
+    </div>
+    <div class="stage"><video id="heroVid" muted loop playsinline autoplay aria-hidden="true"></video><p id="heroTag"></p></div>
+  </section>
+  <section class="story" id="core" aria-label="認識核心肌群">
+    <div class="pin">
+      <canvas id="fig" width="720" height="900" role="img" aria-label="旋轉的人體骨架，核心肌群逐一亮起"></canvas>
+      <div class="words" id="words"></div>
+      <div class="rail"><i id="rail"></i></div>
+    </div>
+  </section>
+  <section class="menu" id="week">
+    <div class="head"><h2>七天菜單</h2><p>每天三個動作，做兩輪。姿勢不穩就提早休息，七天也不必連續完成。</p></div>
+    <div id="days"></div>
+  </section>
+</main>
+<footer><b>AXON</b><p>出現疼痛、麻木或暈眩請停止。有傷病或術後需求，請先諮詢專業人員。本站內容是動作示意，不是醫療建議。</p><p>解剖模型：Z-Anatomy / Gauthier Kervyn et al.，<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，已重新上色與設定動作。</p></footer>
+<dialog id="play" aria-label="訓練中"></dialog>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

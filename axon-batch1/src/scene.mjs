@@ -538,7 +538,103 @@ export async function init(canvas) {
     text('Anatomy: Z-Anatomy / Gauthier Kervyn et al. · CC BY-SA 4.0', 510, 1740, 22, '#7090a8', {weight: 400});
   }
 
+  // ---- website look: white bones and orange muscle on flat cobalt, no captions ----
+  const LIFT = {bone: 0xf3f6ff, glow: 'vec3(.80,.88,1.)', muscle: 0xff6a13};
+  let fadeRibs = null;
+  function siteLook() {
+    scene.traverse(o => {
+      if (o.isHemisphereLight) { o.color.set(0xffffff); o.groundColor.set(0x6f8fff); o.intensity = 1.5; }
+      if (o.isDirectionalLight) { o.color.set(0xffffff); o.intensity = o.position.z > 0 ? 1.9 : 1.1; }
+    });
+    bone.color.set(LIFT.bone); bone.specular.set(0x222222);
+    ribGlass.color.set(LIFT.bone); ribGlass.opacity = .3;
+    for (const m of [gold, goldSheet]) { m.color.set(LIFT.muscle); m.emissive.set(0xff4a00); m.emissiveIntensity = .38; }
+    for (const m of [glass, limbGlass]) {
+      m.fragmentShader = `uniform float err; uniform float spot; uniform float fade; varying vec3 n; varying float r; void main(){float f=pow(1.-abs(normalize(n).z),2.4); gl_FragColor=vec4(${LIFT.glow},(.07+.62*f)*fade);}`;
+      m.needsUpdate = true;
+    }
+    mat.material.color.set(0x0c2fc0); mat.material.opacity = 1; edges.material.color.set(0x4d74ff);
+    bandMaterial.color.set(0x0a0f24); bandMaterial.emissive.set(0x000000);
+    post.material.color.set(0x0a0f24);
+    gapMaterial.opacity = 0;
+  }
+  const shotOut = (type, q, ground) => {
+    if (!ground) return gl.toDataURL(type, q).split(',')[1];
+    const c = document.createElement('canvas');
+    c.width = gl.width; c.height = gl.height;
+    const x = c.getContext('2d');
+    x.fillStyle = ground; x.fillRect(0, 0, c.width, c.height); x.drawImage(gl, 0, 0);
+    return c.toDataURL(type, q).split(',')[1];
+  };
+  // One frame of a clean loop: the move shots only, one fixed camera, easing back to the first pose.
+  function moves() {
+    const list = current.plan.shots.filter(s => s.s === 'move');
+    const pick = list.map(s => s.cam).find(c => !/orbit|under|upper|trunk|top/.test(c)) ?? 'full';
+    return {start: list[0].start, end: list.at(-1).start + list.at(-1).frames - 1, cam: pick.replace(/L$/, '')};
+  }
+  function loopFrame(frame, cam, ground) {
+    const {episode, plan} = current, m = moves();
+    const {state} = stateAt(plan, frame), first = stateAt(plan, m.start).state;
+    const back = ease((frame - (m.end - 24)) / 24);
+    for (const k of Object.keys(state)) if (typeof state[k] === 'number') state[k] = T.MathUtils.lerp(state[k], first[k], back);
+    state.clockShow = 0;
+    const solved = solve(episode, state, 0);
+    solved.state = state;
+    shared.err.value = limbShared.err.value = 0;
+    applyPose(solved, episode);
+    for (const item of items) if (item.ghost) item.ghost.visible = false;
+    setBand(solved, episode);
+    gap.visible = bar.visible = false; mat.visible = edges.visible = true;
+    const v = view(cam ?? m.cam, solved, episode, .5);
+    if (!loopFrame.cam || loopFrame.id !== episode.id) { loopFrame.cam = v; loopFrame.id = episode.id; }
+    const c = loopFrame.cam, half = c.half * 1.04;
+    camera.left = -half; camera.right = half; camera.top = half * VIEW.h / VIEW.w; camera.bottom = -camera.top;
+    camera.quaternion.copy(c.q);
+    camera.position.copy(c.center).add(vec(0, 0, 6).applyQuaternion(c.q));
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return shotOut('image/jpeg', .95, ground);
+  }
+  // One frame of the scroll story: standing figure at `angle`, each muscle group at its own strength.
+  function storyFrame({angle, on, w = 720, h = 900, y = 1.2, half = .4}) {
+    renderer.setSize(w, h, false);
+    const {episode, plan} = current;
+    const state = {...stateAt(plan, 0).state, ...stateAt(plan, plan.shots.find(s => s.s === 'setup').start + 60).state};
+    const solved = solve(episode, state, 0);
+    solved.state = state;
+    shared.err.value = limbShared.err.value = 0;
+    applyPose(solved, episode);
+    for (const item of items) {
+      if (item.ghost) item.ghost.visible = false;
+      if (item.muscle) {
+        const k = on[item.muscle] ?? 0;
+        item.mesh.visible = k > .01;
+        item.own ??= item.material.clone();
+        item.own.copy(item.material); item.own.transparent = true; item.own.opacity = k * (item.material.opacity ?? 1);
+        item.own.depthWrite = k > .5;
+        item.mesh.material = item.own;
+        item.mesh.renderOrder = 1;
+      }
+      if (item.isBone && item.bone === 'chest') {
+        fadeRibs ??= bone.clone();
+        fadeRibs.color.copy(bone.color); fadeRibs.transparent = true;
+        fadeRibs.opacity = 1 - .72 * (on.diaphragm ?? 0); fadeRibs.depthWrite = fadeRibs.opacity > .9;
+        item.mesh.material = fadeRibs;
+      }
+    }
+    for (const m of [mat, edges, gap, bar, post, loopMesh, ...strands]) m.visible = false;
+    const a = angle * Math.PI / 180;
+    camera.left = -half; camera.right = half; camera.top = half * h / w; camera.bottom = -camera.top;
+    camera.up.set(0, 1, 0);
+    camera.position.set(Math.sin(a) * 6, y + .5, Math.cos(a) * 6);
+    camera.lookAt(0, y, 0);
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return shotOut('image/webp', .74);
+  }
+
   return {
+    siteLook, moves, loopFrame, storyFrame,
     load: load_,
     draw,
     jpeg: frame => { draw(frame); return canvas.toDataURL('image/jpeg', .95).split(',')[1]; },
